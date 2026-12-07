@@ -15,13 +15,13 @@ defmodule Skeleton.UserSearchTest do
   test "build query", ctx do
     res_query =
       UserSearch.build_query(
-        %{id: ctx.user.id, sort_by: [:inserted_at_desc], aggs_by: ["id"]},
+        %{id: ctx.user.id, sort_by: [:inserted_at_desc], aggs_by: ["email"]},
         from: 1,
         size: 1
       )
 
     query = %{
-      aggs: %{id_term: %{terms: %{field: "_id", size: 10}}},
+      aggs: %{email_term: %{terms: %{field: "email", size: 10}}},
       from: 1,
       size: 1,
       sort: [%{inserted_at: "desc"}],
@@ -108,8 +108,12 @@ defmodule Skeleton.UserSearchTest do
   # Aggs
 
   test "search all with aggs", ctx do
-    res = UserSearch.search(%{"aggs_by" => [:id]}, size: 0)
-    assert ctx.user.id == get_in(res, ["aggregations", "id_term", "buckets", Access.at(0), "key"])
+    # Aggregating on `_id` is disallowed from Elasticsearch 8 onwards
+    # (`indices.id_field_data.enabled` defaults to false).
+    res = UserSearch.search(%{"aggs_by" => [:email]}, size: 0)
+
+    assert ctx.user.email ==
+             get_in(res, ["aggregations", "email_term", "buckets", Access.at(0), "key"])
   end
 
   # Helpers

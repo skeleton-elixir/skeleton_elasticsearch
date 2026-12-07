@@ -54,13 +54,13 @@ defmodule Skeleton.App.UserSearch do
 
   # Aggs
 
-  def aggs_by(query, "id", _params) do
+  def aggs_by(query, "email", _params) do
     add_query(query, %{
       aggs: %{
-        id_term: %{
+        email_term: %{
           terms: %{
             size: 10,
-            field: "_id"
+            field: "email"
           }
         }
       }

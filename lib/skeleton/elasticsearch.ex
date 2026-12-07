@@ -129,9 +129,34 @@ defmodule Skeleton.Elasticsearch do
   def drop_index(config, index, opts) do
     index = index_name(config, index, opts)
 
-    url(config)
-    |> Elastix.Index.delete(index)
-    |> parse_response(config, index)
+    case resolve_index_names(config, index) do
+      {:ok, []} ->
+        {:ok, %{"acknowledged" => true}}
+
+      {:ok, names} ->
+        url(config)
+        |> Elastix.Index.delete(Enum.join(names, ","))
+        |> parse_response(config, index)
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
+  # Elasticsearch 8 refuses to delete indices by wildcard
+  # (`action.destructive_requires_name` defaults to true), so a pattern is
+  # resolved to concrete names first. A plain name is kept as is, preserving
+  # the "no such index" error when it does not exist.
+  defp resolve_index_names(config, index) do
+    if String.contains?(index, "*") do
+      case Elastix.Index.get(url(config), index) do
+        {:ok, %{status_code: 200, body: body}} when is_map(body) -> {:ok, Map.keys(body)}
+        {:ok, %{body: %{"error" => error}}} -> {:error, error}
+        {:error, error} -> {:error, error}
+      end
+    else
+      {:ok, [index]}
+    end
   end
 
   # Truncate index
@@ -175,8 +200,8 @@ defmodule Skeleton.Elasticsearch do
   def update_document(config, index, id, data, url_params, opts) do
     index = index_name(config, index, opts)
 
-    url(config)
-    |> Elastix.Document.update(index, "_doc", id, %{doc: data}, url_params)
+    config
+    |> post_update(index, id, %{doc: data}, url_params)
     |> parse_response(config, index)
   end
 
@@ -185,9 +210,25 @@ defmodule Skeleton.Elasticsearch do
   def update_document_by_script(config, index, id, script, url_params, opts) do
     index = index_name(config, index, opts)
 
-    url(config)
-    |> Elastix.Document.update(index, "_doc", id, %{script: script}, url_params)
+    config
+    |> post_update(index, id, %{script: script}, url_params)
     |> parse_response(config, index)
+  end
+
+  # Elastix.Document.update/6 builds the typed path `/{index}/_doc/{id}/_update`,
+  # removed in Elasticsearch 8. `/{index}/_update/{id}` works from 7.0 onwards.
+  defp post_update(config, index, id, body, url_params) do
+    path = "/#{index}/_update/#{id}"
+
+    path =
+      case url_params do
+        [] -> path
+        _ -> Elastix.HTTP.append_query_string(path, url_params)
+      end
+
+    url(config)
+    |> Elastix.HTTP.prepare_url(path)
+    |> Elastix.HTTP.post(Elastix.JSON.encode!(body))
   end
 
   # Update documents by query
@@ -226,14 +267,9 @@ defmodule Skeleton.Elasticsearch do
     index = index_name(config, index, opts)
 
     url(config)
-    |> Elastix.Bulk.post(
-      rows,
-      [
-        index: index,
-        type: "_doc"
-      ] ++ (opts[:bulk_opts] || []),
-      url_params
-    )
+    # Without `type`, Elastix posts to `/{index}/_bulk`. The typed path
+    # `/{index}/_doc/_bulk` was removed in Elasticsearch 8.
+    |> Elastix.Bulk.post(rows, [index: index] ++ (opts[:bulk_opts] || []), url_params)
     |> parse_response(config, index)
   end
 
