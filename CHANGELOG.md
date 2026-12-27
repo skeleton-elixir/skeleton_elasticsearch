@@ -5,6 +5,7 @@ Não publicado
 * A sincronização informa quais módulos serão indexados
 * Documentação em português de todos os módulos e mix tasks, com `@spec` nas principais funções
 * README reescrito e corrigido
+* Claude Skill em `skills/skeleton-elasticsearch-lib`, incluída no pacote
 * `mix docs` configurado
 * Ferramentas de desenvolvimento atualizadas (Elixir 1.20 / OTP 29 no `mise.toml` e no `Dockerfile`, `mix.lock`)
 

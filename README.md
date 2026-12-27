@@ -231,6 +231,26 @@ Parâmetros sem cláusula correspondente são ignorados.
 
 `reset` e `drop` não pedem confirmação. Confira o ambiente antes de executar.
 
+## Skill para o Claude
+
+A biblioteca traz uma [Claude Skill](https://github.com/skeleton-elixir/skeleton_elasticsearch/blob/main/skills/skeleton-elasticsearch-lib/SKILL.md) com
+o guia de instalação, configuração e uso. Na raiz do seu projeto, depois do
+`mix deps.get`, crie um link simbólico (acompanha as atualizações da dependência):
+
+```sh
+mkdir -p .claude/skills
+ln -s ../../deps/skeleton_elasticsearch/skills/skeleton-elasticsearch-lib .claude/skills/skeleton-elasticsearch-lib
+```
+
+Ou copie, se preferir versionar o conteúdo no projeto:
+
+```sh
+mkdir -p .claude/skills
+cp -R deps/skeleton_elasticsearch/skills/skeleton-elasticsearch-lib .claude/skills/
+```
+
+A skill ainda não está na versão publicada no Hex: use a dependência pelo GitHub.
+
 ## Desenvolvimento
 
 Os testes precisam de PostgreSQL e Elasticsearch locais (há um

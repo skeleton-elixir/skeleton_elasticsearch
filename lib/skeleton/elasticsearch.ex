@@ -584,7 +584,8 @@ defmodule Skeleton.Elasticsearch do
 
   @doc """
   Executa a busca e retorna o corpo da resposta, sem tupla. Levanta
-  `RuntimeError` em caso de erro.
+  `RuntimeError` se o Elasticsearch recusar a busca, ou `FunctionClauseError` se a
+  requisição falhar (sem conexão, por exemplo).
 
       App.Elasticsearch.search("users", %{query: %{match_all: %{}}})["hits"]["hits"]
   """
@@ -615,7 +616,7 @@ defmodule Skeleton.Elasticsearch do
 
   @doc """
   Conta os documentos que casam com `query` (API `_count`). Retorna o corpo da
-  resposta e levanta `RuntimeError` em caso de erro.
+  resposta. Em caso de erro levanta uma exceção (hoje, `FunctionClauseError`).
 
       App.Elasticsearch.count("users", %{query: %{match_all: %{}}})["count"]
   """
