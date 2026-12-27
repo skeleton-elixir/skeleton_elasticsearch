@@ -1,6 +1,17 @@
 defmodule Skeleton.Elasticsearch.Reset do
+  @moduledoc """
+  Deletes the indices and reapplies the migrations.
+  It is the implementation of `mix skeleton.elasticsearch.reset`. **Destructive.**
+  """
+
   alias Skeleton.Elasticsearch.Config
 
+  @doc """
+  For each client module: deletes the indices, forces a refresh and runs
+  `Skeleton.Elasticsearch.Migrate.run/1` with `opts` (which processes all
+  modules).
+  """
+  @spec run(keyword()) :: :ok
   def run(opts) do
     Config.get_app_name()
     |> Application.get_env(:elasticsearch_modules)

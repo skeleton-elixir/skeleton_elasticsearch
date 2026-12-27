@@ -1,4 +1,50 @@
 defmodule Skeleton.Elasticsearch.Search do
+  @moduledoc """
+  Builds Elasticsearch queries from parameters, composing one clause per filter,
+  sort or aggregation.
+
+      defmodule App.UserSearch do
+        use Skeleton.Elasticsearch.Search,
+          otp_app: :app,
+          elasticsearch: App.Elasticsearch,
+          index: "users"
+
+        def filter_by(query, {"name", name}, _params) do
+          add_query(query, %{query: %{bool: %{must: [%{match: %{name: name}}]}}})
+        end
+
+        def sort_by(query, "newest", _params) do
+          add_query(query, %{sort: [%{inserted_at: "desc"}]})
+        end
+
+        def aggs_by(query, "email", _params) do
+          add_query(query, %{aggs: %{emails: %{terms: %{field: "email"}}}})
+        end
+      end
+
+      App.UserSearch.search(%{name: "Ana", sort_by: ["newest"]}, size: 20)
+
+  ## Callbacks
+
+    * `filter_by(query, {key, value}, params)` - called once per parameter
+    * `sort_by(query, name, params)` - once per item of `params["sort_by"]`
+    * `aggs_by(query, name, params)` - once per item of `params["aggs_by"]`
+    * `start_query(params)` - initial query (default `%{}`), merged over the
+      `:start_query` from the configuration
+
+  The keys of `params` and the sort and aggregation names arrive as **strings**.
+  Unhandled clauses are ignored.
+
+  ## Generated functions
+
+  `search/2`, `build_query/2`, `search_from_query/1`, `add_query/2` and `config/0`.
+
+  ## `function_score`
+
+  If the built query has `query.function_score`, the other clauses of `query` are
+  moved into `query.function_score.query`.
+  """
+
   alias Skeleton.Elasticsearch.Config, as: Config
 
   defmacro __using__(opts) do
@@ -30,6 +76,7 @@ defmodule Skeleton.Elasticsearch.Search do
     end
   end
 
+  # The catch-all clauses are appended at the end of the module, after the user's ones.
   defmacro __before_compile__(_) do
     quote do
       def filter_by(query, _, _params), do: query
@@ -40,6 +87,11 @@ defmodule Skeleton.Elasticsearch.Search do
 
   # All
 
+  @doc """
+  Builds the query with `build_query/4` and runs it on `index`, returning the
+  response body. `opts` accepts `:size`, `:from`, `:namespace`, `:prefix` and `:suffix`.
+  """
+  @spec search(keyword(), module(), module(), String.t(), Enumerable.t(), keyword()) :: term()
   def search(config, elasticsearch, module, index, params, opts) do
     query = build_query(config, module, params, opts)
     elasticsearch.search(index, query, opts)
@@ -47,6 +99,17 @@ defmodule Skeleton.Elasticsearch.Search do
 
   # Add query
 
+  @doc """
+  Merges `new_query` into `query`: lists are concatenated, maps are merged
+  recursively and other values are replaced.
+
+      iex> Skeleton.Elasticsearch.Search.add_query(
+      ...>   %{size: 10, sort: [%{name: "asc"}]},
+      ...>   %{size: 5, sort: [%{inserted_at: "desc"}]}
+      ...> )
+      %{size: 5, sort: [%{name: "asc"}, %{inserted_at: "desc"}]}
+  """
+  @spec add_query(map(), map()) :: map()
   def add_query(query, new_query) do
     Map.merge(query, new_query, fn _k, v1, v2 ->
       cond do
@@ -59,6 +122,14 @@ defmodule Skeleton.Elasticsearch.Search do
 
   # Build Query
 
+  @doc """
+  Builds, without running, the query for `params` using the callbacks of `module`.
+  `opts[:size]` and `opts[:from]` control pagination.
+
+      App.UserSearch.build_query(%{name: "Ana"}, from: 10, size: 5)
+      #=> %{query: %{bool: %{must: [%{match: %{name: "Ana"}}]}}, from: 10, size: 5}
+  """
+  @spec build_query(keyword(), module(), Enumerable.t(), keyword()) :: map()
   def build_query(config, module, params, opts) do
     params = stringfy_map(params)
 

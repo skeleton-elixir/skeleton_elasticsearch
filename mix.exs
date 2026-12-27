@@ -21,7 +21,8 @@ defmodule SkeletonElasticsearch.MixProject do
       maintainers: @maintainers,
       description: description(),
       start_permanent: Mix.env() == :prod,
-      deps: deps()
+      deps: deps(),
+      docs: docs()
     ]
   end
 
@@ -44,8 +45,33 @@ defmodule SkeletonElasticsearch.MixProject do
     ]
   end
 
+  # `mix docs` configuration (ex_doc, dev only).
+  defp docs do
+    [
+      main: "readme",
+      extras: [
+        "README.md",
+        "CHANGELOG.md",
+        "README.pt-BR.md": [title: "README (Português)"],
+        "CHANGELOG.pt-BR.md": [title: "CHANGELOG (Português)"],
+        LICENSE: []
+      ],
+      source_ref: "main",
+      groups_for_modules: [
+        "Application usage": [Skeleton.Elasticsearch, Skeleton.Elasticsearch.Search],
+        Internals: [
+          Skeleton.Elasticsearch.Config,
+          Skeleton.Elasticsearch.Drop,
+          Skeleton.Elasticsearch.Migrate,
+          Skeleton.Elasticsearch.Reset,
+          Skeleton.Elasticsearch.Sync
+        ]
+      ]
+    ]
+  end
+
   defp description() do
-    "O Skeleton Elasticsearch ajuda a criar composes para queries feitas usando o Elastix"
+    "Indices, Ecto synchronization, composable searches and migrations for Elasticsearch, on top of Elastix"
   end
 
   defp elixirc_paths(:test), do: ["lib", "test/app"]
@@ -55,10 +81,11 @@ defmodule SkeletonElasticsearch.MixProject do
     [
       maintainers: @maintainers,
       licenses: ["MIT"],
-      files: ~w(lib CHANGELOG.md LICENSE mix.exs README.md),
+      files:
+        ~w(lib skills CHANGELOG.md CHANGELOG.pt-BR.md LICENSE mix.exs README.md README.pt-BR.md),
       links: %{
         "GitHub" => @source_url,
-        "Changelog" => "#{@source_url}/blob/master/CHANGELOG.md"
+        "Changelog" => "#{@source_url}/blob/main/CHANGELOG.md"
       }
     ]
   end

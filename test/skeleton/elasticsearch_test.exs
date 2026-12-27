@@ -36,7 +36,7 @@ defmodule Skeleton.ElasticsearchTest do
       assert index["mappings"]["properties"]["color"]["type"] == "keyword"
     end
 
-    # TODO: Verificar problema quando colocamos nome do indice sem o uso do *
+    # TODO: Check the problem when we pass the index name without using *
     test "truncate_index" do
       create_document("products", 123, %{name: "product name"})
 
