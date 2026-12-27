@@ -1,25 +1,27 @@
 ---
 name: skeleton-elasticsearch-lib
-description: Guia completo da biblioteca Elixir skeleton_elasticsearch (Skeleton.Elasticsearch), com instalação, configuração, módulos de índice e de busca, migrations de Elasticsearch, sincronização com Ecto, mix tasks, testes e solução de problemas. Use SEMPRE que o projeto tiver skeleton_elasticsearch nas dependências e o pedido envolver Elasticsearch, indexação, reindexação, sync, busca, filtros, ordenação, agregações ou migrations de índice; quando aparecerem `use Skeleton.Elasticsearch`, `Skeleton.Elasticsearch.Search`, `mix skeleton.elasticsearch.*` ou `elasticsearch_modules`; ou quando o usuário disser "instala skeleton elasticsearch", "configura o elasticsearch", "cria um índice", "cria uma busca" ou "sincroniza o índice".
+description: Complete guide to the skeleton_elasticsearch Elixir library (Skeleton.Elasticsearch), covering installation, configuration, index and search modules, Elasticsearch migrations, synchronization with Ecto, mix tasks, testing and troubleshooting. ALWAYS use it when the project has skeleton_elasticsearch in its dependencies and the request involves Elasticsearch, indexing, reindexing, sync, search, filters, sorting, aggregations or index migrations; when `use Skeleton.Elasticsearch`, `Skeleton.Elasticsearch.Search`, `mix skeleton.elasticsearch.*` or `elasticsearch_modules` show up; or when the user says "install skeleton elasticsearch", "configure elasticsearch", "create an index", "create a search" or "sync the index".
 ---
+
+[English](SKILL.md) | [Português (Brasil)](SKILL.pt-BR.md)
 
 # skeleton_elasticsearch
 
-Biblioteca Elixir sobre o [Elastix](https://hexdocs.pm/elastix) para Elasticsearch 7, 8 e 9.
+An Elixir library on top of [Elastix](https://hexdocs.pm/elastix) for Elasticsearch 7, 8 and 9.
 
-## ⚠️ ATENÇÃO: o `sync` pode apagar documentos
+## ⚠️ WARNING: `sync` can delete documents
 
-Quando `sync` recebe `prefix:`, `namespace:` ou `suffix:` em `opts`, os documentos
-são gravados no índice informado, **mas a limpeza dos desatualizados roda no
-índice da configuração** (sem essas opções) e apaga o que houver lá.
+When `sync` receives `prefix:`, `namespace:` or `suffix:` in `opts`, the documents
+are written to the given index, **but the cleanup of outdated ones runs on the
+configured index** (without those options) and deletes whatever is there.
 
-**Nunca faça** isto:
+**Never** do this:
 
 ```elixir
 App.Elasticsearch.sync("users", query, [], :id, &App.UserIndex.build/1, [], prefix: "tenant1")
 ```
 
-**Faça** assim (limpando depois o índice certo, se precisar):
+**Do** this instead (cleaning up the right index afterwards, if needed):
 
 ```elixir
 started_at = DateTime.utc_now()
@@ -33,30 +35,30 @@ started_at = DateTime.utc_now()
 {:ok, _} = App.Elasticsearch.delete_outdated_documents("users", started_at, [], prefix: "tenant1")
 ```
 
-A limpeza manual só é segura se a query trouxer **todos** os registros daquele
-índice e nenhum item tiver falhado no bulk. Na dúvida, não limpe. Do mesmo modo,
-toda query **filtrada** precisa de `delete_outdated: false`. Detalhes em
+The manual cleanup is only safe if the query returns **all** the records of that
+index and no item failed in the bulk. When in doubt, do not clean up. Likewise,
+every **filtered** query needs `delete_outdated: false`. Details in
 [references/sync.md](references/sync.md).
 
-## Referências
+## References
 
-| Arquivo | Quando ler |
+| File | When to read |
 |---|---|
-| [references/api.md](references/api.md) | todas as funções, macros e opções |
-| [references/search.md](references/search.md) | módulos de busca |
-| [references/sync.md](references/sync.md) | indexação e sincronização |
-| [references/migrations-tasks.md](references/migrations-tasks.md) | migrations, mix tasks e releases |
-| [references/testing-troubleshooting.md](references/testing-troubleshooting.md) | testes e erros comuns |
+| [references/api.md](references/api.md) | all functions, macros and options |
+| [references/search.md](references/search.md) | search modules |
+| [references/sync.md](references/sync.md) | indexing and synchronization |
+| [references/migrations-tasks.md](references/migrations-tasks.md) | migrations, mix tasks and releases |
+| [references/testing-troubleshooting.md](references/testing-troubleshooting.md) | testing and common errors |
 
-## 1. Instalação
+## 1. Installation
 
 ```elixir
 # mix.exs
 {:skeleton_elasticsearch, "~> 1.2"}
 ```
 
-A versão 1.2.9 do Hex **não** tem o suporte a Elasticsearch 8 e 9. Para eles,
-use o repositório (de preferência fixando um `ref:`):
+Version 1.2.9 on Hex does **not** support Elasticsearch 8 and 9. For those, use
+the repository (preferably pinning a `ref:`):
 
 ```elixir
 {:skeleton_elasticsearch, github: "skeleton-elixir/skeleton_elasticsearch"}
@@ -66,7 +68,7 @@ use o repositório (de preferência fixando um `ref:`):
 mix deps.get
 ```
 
-## 2. Configuração
+## 2. Configuration
 
 ```elixir
 # config/config.exs
@@ -78,7 +80,7 @@ config :app, App.Elasticsearch,
   namespace: :app,
   sync_modules: [{App.UserIndex, :sync, []}]
 
-# Tempos limite HTTP (opcional)
+# HTTP timeouts (optional)
 config :elastix, httpoison_options: [timeout: 300_000, recv_timeout: 300_000]
 
 # config/dev.exs
@@ -88,20 +90,20 @@ config :app, App.Elasticsearch, suffix: :dev
 config :app, App.Elasticsearch, suffix: :test, refresh: true
 ```
 
-A configuração é lida a cada chamada, então `config/runtime.exs` funciona:
+The configuration is read on each call, so `config/runtime.exs` works:
 
 ```elixir
 # config/runtime.exs
 config :app, App.Elasticsearch, url: System.fetch_env!("ELASTICSEARCH_URL")
 ```
 
-Defina sempre um `suffix` por ambiente quando o cluster for compartilhado: `reset`
-e `drop` apagam `namespace-*` (mais o suffix).
+Always set a `suffix` per environment when the cluster is shared: `reset` and
+`drop` delete `namespace-*` (plus the suffix).
 
-Autenticação e cabeçalhos são assunto do Elastix. Para cabeçalhos próprios use
-`config :elastix, custom_headers: {Modulo, :funcao, []}`; a função recebe um mapa
-com `:method`, `:headers`, `:url` e `:body` (mais os args) e devolve a lista de
-cabeçalhos:
+Authentication and headers are handled by Elastix. For custom headers use
+`config :elastix, custom_headers: {Module, :function, []}`; the function receives
+a map with `:method`, `:headers`, `:url` and `:body` (plus the args) and returns
+the list of headers:
 
 ```elixir
 # lib/app/elasticsearch_headers.ex
@@ -116,27 +118,27 @@ end
 config :elastix, custom_headers: {App.ElasticsearchHeaders, :add, []}
 ```
 
-## 3. Módulo cliente
+## 3. Client module
 
 ```elixir
 # lib/app/elasticsearch.ex
 defmodule App.Elasticsearch do
   use Skeleton.Elasticsearch, otp_app: :app
 
-  # Opcional: tenants que recebem as migrations de `prefix_migrations`.
+  # Optional: tenants that receive the `prefix_migrations` migrations.
   def prefixes, do: []
 end
 ```
 
-Nomes de índice: `namespace-prefix-index-suffix`, sem as partes `nil`.
-`"users"` vira `app-users-dev`; com `prefix: "tenant1"`, `app-tenant1-users-dev`.
-Passe sempre o nome curto.
+Index names: `namespace-prefix-index-suffix`, without the `nil` parts.
+`"users"` becomes `app-users-dev`; with `prefix: "tenant1"`, `app-tenant1-users-dev`.
+Always pass the short name.
 
-## 4. Primeiro índice
+## 4. First index
 
 ```sh
 mix skeleton.elasticsearch.gen.migration create_users --template create
-# edite o arquivo gerado em priv/elasticsearch/migrations
+# edit the file generated in priv/elasticsearch/migrations
 mix skeleton.elasticsearch.migrate
 ```
 
@@ -159,7 +161,7 @@ defmodule App.Elasticsearch.Migrations.CreateUsers do
 end
 ```
 
-## 5. Indexação
+## 5. Indexing
 
 ```elixir
 # lib/app/accounts/user_index.ex
@@ -185,14 +187,14 @@ defmodule App.UserIndex do
 end
 ```
 
-Use como id de documento somente valores gerados pelo servidor (chaves primárias).
-Indexe mapas simples, só com os campos do mapping, e não a struct do Ecto.
+Use only server-generated values (primary keys) as document ids.
+Index plain maps, with only the mapping fields, not the Ecto struct.
 
-A biblioteca não observa o banco: chame `create`, `update` e `delete` depois de
-cada gravação bem-sucedida e trate o retorno, pois uma falha devolve
-`{:error, erro}` sem levantar exceção.
+The library does not watch the database: call `create`, `update` and `delete`
+after each successful write and handle the return value, since a failure returns
+`{:error, error}` without raising.
 
-## 6. Busca
+## 6. Search
 
 ```elixir
 # lib/app/search.ex
@@ -235,11 +237,11 @@ end
 App.UserSearch.search(%{name: "Ana", sort_by: ["newest"]}, from: 0, size: 20)["hits"]["hits"]
 ```
 
-## Regras rápidas
+## Quick rules
 
-- `search` e `count` devolvem o corpo da resposta e levantam exceção em erro; as
-  demais operações devolvem `{:ok, corpo}` ou `{:error, erro}`.
-- `save_document` e `create_document` **sobrescrevem** documentos existentes.
-- `update_document` é parcial.
-- `reset` e `drop` apagam índices sem pedir confirmação.
-- `migrate` termina com sucesso mesmo quando uma migration falha: leia a saída.
+- `search` and `count` return the response body and raise on error; the other
+  operations return `{:ok, body}` or `{:error, error}`.
+- `save_document` and `create_document` **overwrite** existing documents.
+- `update_document` is partial.
+- `reset` and `drop` delete indices without asking for confirmation.
+- `migrate` exits successfully even when a migration fails: read the output.

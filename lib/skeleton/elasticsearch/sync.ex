@@ -1,7 +1,7 @@
 defmodule Skeleton.Elasticsearch.Sync do
   @moduledoc """
-  Executa os indexadores declarados em `:sync_modules`.
-  É a implementação de `mix skeleton.elasticsearch.sync`.
+  Runs the indexers declared in `:sync_modules`.
+  It is the implementation of `mix skeleton.elasticsearch.sync`.
 
       config :app, App.Elasticsearch,
         sync_modules: [
@@ -12,10 +12,10 @@ defmodule Skeleton.Elasticsearch.Sync do
   alias Skeleton.Elasticsearch.Config
 
   @doc """
-  Chama `apply(modulo, funcao, args)` para cada entrada de `:sync_modules`.
+  Calls `apply(module, function, args)` for each entry of `:sync_modules`.
 
-  `names` é uma lista de nomes de módulos (sem o prefixo `Elixir.`, como
-  `"App.UserIndex"`); vazia ou `nil` executa todos.
+  `names` is a list of module names (without the `Elixir.` prefix, such as
+  `"App.UserIndex"`); empty or `nil` runs all of them.
   """
   @spec run([String.t()] | nil) :: :ok
   def run(opts) do

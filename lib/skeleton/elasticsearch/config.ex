@@ -1,32 +1,32 @@
 defmodule Skeleton.Elasticsearch.Config do
   @moduledoc """
-  Leitura da configuração de um módulo cliente (`config :app, App.Elasticsearch, ...`).
+  Reads the configuration of a client module (`config :app, App.Elasticsearch, ...`).
 
-  | Chave | Padrão | Descrição |
+  | Key | Default | Description |
   |---|---|---|
-  | `:url` | (obrigatória) | endereço do Elasticsearch |
-  | `:repo` | `nil` | repositório Ecto usado no `sync` |
-  | `:namespace` | `"app"` | primeira parte do nome dos índices |
-  | `:prefix` | `nil` | parte antes do nome do índice |
-  | `:suffix` | `nil` | última parte, por exemplo `:dev` ou `:test` |
-  | `:refresh` | `nil` | se verdadeiro, faz *refresh* após cada operação |
-  | `:start_query` | `%{}` | query base de todas as buscas montadas |
-  | `:sort_param` | `"sort_by"` | nome (string) do parâmetro de ordenação |
-  | `:aggs_param` | `"aggs_by"` | nome (string) do parâmetro de agregações |
-  | `:last_synced_at_field` | `"last_synced_at"` | campo de controle do `sync` |
-  | `:sync_modules` | `[]` | `{Módulo, :função, args}` usados pela task de sync |
-  | `:sync_interval` | `300` | pausa entre lotes do `sync`, em ms |
-  | `:sync_size` | `500` | registros por lote do `sync` |
+  | `:url` | (required) | Elasticsearch address |
+  | `:repo` | `nil` | Ecto repository used by `sync` |
+  | `:namespace` | `"app"` | first part of the index names |
+  | `:prefix` | `nil` | part before the index name |
+  | `:suffix` | `nil` | last part, for example `:dev` or `:test` |
+  | `:refresh` | `nil` | if truthy, refreshes after each operation |
+  | `:start_query` | `%{}` | base query of every built search |
+  | `:sort_param` | `"sort_by"` | name (string) of the sorting parameter |
+  | `:aggs_param` | `"aggs_by"` | name (string) of the aggregations parameter |
+  | `:last_synced_at_field` | `"last_synced_at"` | `sync` control field |
+  | `:sync_modules` | `[]` | `{Module, :function, args}` used by the sync task |
+  | `:sync_interval` | `300` | pause between `sync` batches, in ms |
+  | `:sync_size` | `500` | records per `sync` batch |
 
-  As chaves `:priv` e `:size` têm leitores neste módulo, mas nada na biblioteca as
-  usa: as migrations são sempre lidas de `priv/elasticsearch`, e o tamanho da
-  busca vem de `opts[:size]` ou de `:start_query`.
+  The `:priv` and `:size` keys have readers in this module, but nothing in the
+  library uses them: migrations are always read from `priv/elasticsearch`, and the
+  search size comes from `opts[:size]` or from `:start_query`.
 
-  Além disso, a aplicação precisa listar os módulos clientes em
+  In addition, the application must list the client modules in
   `config :app, elasticsearch_modules: [App.Elasticsearch]`.
   """
 
-  # Cada função abaixo lê uma chave; os padrões estão na tabela do @moduledoc.
+  # Each function below reads one key; the defaults are in the @moduledoc table.
   def url(conf), do: config(conf, :url)
   def refresh(conf), do: config(conf, :refresh)
   def sort_param(conf), do: config(conf, :sort_param, "sort_by")
@@ -44,23 +44,23 @@ defmodule Skeleton.Elasticsearch.Config do
   def sync_size(conf), do: config(conf, :sync_size, 500)
 
   @doc """
-  Lê `key` da configuração `module` (uma keyword list). Valores `nil` ou `false`
-  caem no `default`.
+  Reads `key` from the `module` configuration (a keyword list). `nil` or `false`
+  values fall back to `default`.
   """
   def config(module, key, default \\ nil) do
     module[key] || default
   end
 
-  @doc "Retorna a configuração de `module` no ambiente de `otp_app`."
+  @doc "Returns the configuration of `module` in the `otp_app` environment."
   @spec get_module_config(atom(), module()) :: term()
   def get_module_config(otp_app, module) do
     Application.get_env(otp_app, module)
   end
 
   @doc """
-  Retorna a primeira aplicação carregada que define `:elasticsearch_modules`.
-  É assim que as tasks e o `migrate`/`reset`/`sync` descobrem o que processar.
-  Levanta `MatchError` se nenhuma definir.
+  Returns the first loaded application that defines `:elasticsearch_modules`.
+  This is how the tasks and `migrate`/`reset`/`sync` find out what to process.
+  Raises `MatchError` if none defines it.
   """
   @spec get_app_name() :: atom()
   def get_app_name() do

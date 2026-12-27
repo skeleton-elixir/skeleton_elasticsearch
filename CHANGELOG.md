@@ -1,13 +1,16 @@
-Não publicado
+[English](CHANGELOG.md) | [Português (Brasil)](CHANGELOG.pt-BR.md)
+
+Unreleased
 ------
-#### Mudanças
-* Suporte ao Elasticsearch 8 e 9, mantendo a compatibilidade com o 7
-* A sincronização informa quais módulos serão indexados
-* Documentação em português de todos os módulos e mix tasks, com `@spec` nas principais funções
-* README reescrito e corrigido
-* Claude Skill em `skills/skeleton-elasticsearch-lib`, incluída no pacote
-* `mix docs` configurado
-* Ferramentas de desenvolvimento atualizadas (Elixir 1.20 / OTP 29 no `mise.toml` e no `Dockerfile`, `mix.lock`)
+#### Changes
+* Support for Elasticsearch 8 and 9, keeping compatibility with 7
+* Synchronization reports which modules will be indexed
+* Documentation for all modules and mix tasks, with `@spec` on the main functions
+* README rewritten and corrected
+* Claude Skill in `skills/skeleton-elasticsearch-lib`, included in the package
+* `mix docs` configured
+* README, CHANGELOG and Claude Skill available in English and Brazilian Portuguese
+* Development tools updated (Elixir 1.20 / OTP 29 in `mise.toml` and `Dockerfile`, `mix.lock`)
 
 1.2.9
 ------

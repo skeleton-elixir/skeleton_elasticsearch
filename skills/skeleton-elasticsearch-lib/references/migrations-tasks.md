@@ -1,19 +1,21 @@
-# Migrations e mix tasks
+[English](migrations-tasks.md) | [Português (Brasil)](migrations-tasks.pt-BR.md)
 
-## Estrutura
+# Migrations and mix tasks
+
+## Layout
 
 ```
-priv/elasticsearch/migrations/          # índices globais: change/0
-priv/elasticsearch/prefix_migrations/   # um índice por tenant: change(prefix: prefix)
+priv/elasticsearch/migrations/          # global indices: change/0
+priv/elasticsearch/prefix_migrations/   # one index per tenant: change(prefix: prefix)
 ```
 
-- Nome: `<versão>_<nome>.exs`, com **um único** módulo por arquivo.
-- `change` devolve `{:ok, _}` ou `{:error, _}` (o retorno de `create_index`,
-  `update_index` ou `drop_index`).
-- As versões aplicadas ficam no índice `schema_migrations` (um por prefixo).
-- Só rodam versões **maiores que a última** aplicada. Ao integrar branches,
-  confira se o timestamp não ficou para trás.
-- Os caminhos são relativos ao diretório atual; `:priv` não tem efeito.
+- Name: `<version>_<name>.exs`, with **a single** module per file.
+- `change` returns `{:ok, _}` or `{:error, _}` (the return of `create_index`,
+  `update_index` or `drop_index`).
+- Applied versions are stored in the `schema_migrations` index (one per prefix).
+- Only versions **greater than the last applied one** run. When merging branches,
+  check that the timestamp has not fallen behind.
+- Paths are relative to the current directory; `:priv` has no effect.
 
 ```elixir
 # priv/elasticsearch/migrations/20260102000000_add_city_to_users.exs
@@ -37,43 +39,45 @@ defmodule App.Elasticsearch.Migrations.CreateTasks do
 end
 ```
 
-O Elasticsearch não permite mudar o tipo de um campo existente. Para isso, crie
-um índice novo (por exemplo `users_v2`), sincronize e passe a usar o novo nome.
+Elasticsearch does not allow changing the type of an existing field. To do that,
+create a new index (for example `users_v2`), synchronize it and switch to the new
+name.
 
-Novo tenant: inclua-o em `prefixes/0` ou rode
+New tenant: add it to `prefixes/0` or run
 `mix skeleton.elasticsearch.migrate --prefix tenant2`.
 
 ## Mix tasks
 
-| Task | Argumentos |
+| Task | Arguments |
 |---|---|
-| `mix skeleton.elasticsearch.gen.migration NOME` | `-t`/`--template create\|update\|drop`, `--prefix` |
+| `mix skeleton.elasticsearch.gen.migration NAME` | `-t`/`--template create\|update\|drop`, `--prefix` |
 | `mix skeleton.elasticsearch.migrate` | `-p`/`--prefix P`, `-q`/`--quiet` |
-| `mix skeleton.elasticsearch.sync [Módulos]` | nomes completos |
-| `mix skeleton.elasticsearch.reset` | `--quiet`; **destrutivo** |
-| `mix skeleton.elasticsearch.drop` | **destrutivo** |
+| `mix skeleton.elasticsearch.sync [Modules]` | full names |
+| `mix skeleton.elasticsearch.reset` | `--quiet`; **destructive** |
+| `mix skeleton.elasticsearch.drop` | **destructive** |
 
-Elas não aparecem em `mix help`. Todas, menos `gen.migration`, iniciam a aplicação.
+They do not show up in `mix help`. All of them, except `gen.migration`, start the
+application.
 
-Sobre o gerador:
+About the generator:
 
-- os templates usam o índice `"index"`: troque o nome e o mapping;
-- sem `--template`, o `change` sai vazio e precisa ser preenchido;
-- `--prefix` sem `--template` gera `change/0`: troque por `change(prefix: prefix)`;
-- com mais de um módulo em `elasticsearch_modules`, a geração falha no segundo
-  por nome repetido.
+- the templates use the `"index"` index: change the name and the mapping;
+- without `--template`, `change` is left empty and must be filled in;
+- `--prefix` without `--template` generates `change/0`: replace it with `change(prefix: prefix)`;
+- with more than one module in `elasticsearch_modules`, generation fails on the
+  second one because of the repeated name.
 
-## Saída do `migrate`
+## `migrate` output
 
-Erros são impressos, **não** alteram o código de saída e interrompem as demais
-migrations daquele prefixo. Em CI e deploy, confira a saída (procure por
-`failed` e ` in default` / ` in <prefixo>`) ou verifique o índice com `get_index`.
-`"Migrations already up in default"` é apenas um aviso.
+Errors are printed, do **not** change the exit code and stop the remaining
+migrations of that prefix. In CI and deploys, check the output (look for
+`failed` and ` in default` / ` in <prefix>`) or verify the index with `get_index`.
+`"Migrations already up in default"` is just a notice.
 
-## Releases (sem Mix)
+## Releases (without Mix)
 
-Use `quiet: true` (sem ele, o caso "nada a migrar" depende do Mix) e entre no
-diretório da aplicação, pois os caminhos são relativos:
+Use `quiet: true` (without it, the "nothing to migrate" case depends on Mix) and
+change into the application directory, since the paths are relative:
 
 ```elixir
 # lib/app/release.ex
@@ -92,5 +96,6 @@ end
 bin/app eval "App.Release.migrate_elasticsearch()"
 ```
 
-`File.cd!` muda o diretório do processo inteiro: use só em comandos como `eval`,
-nunca com a aplicação atendendo requisições. Teste em um ambiente de homologação.
+`File.cd!` changes the directory of the whole process: use it only in commands
+such as `eval`, never while the application is serving requests. Test it in a
+staging environment.

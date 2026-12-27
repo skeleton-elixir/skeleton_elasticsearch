@@ -1,17 +1,17 @@
 defmodule Mix.Tasks.Skeleton.Elasticsearch.Migrate do
   @moduledoc """
-  Executa as migrations pendentes. Veja `Skeleton.Elasticsearch.Migrate`.
+  Runs the pending migrations. See `Skeleton.Elasticsearch.Migrate`.
 
       mix skeleton.elasticsearch.migrate
       mix skeleton.elasticsearch.migrate --prefix tenant1
       mix skeleton.elasticsearch.migrate --quiet
 
-  ## Opções
+  ## Options
 
-    * `-p`, `--prefix` - migra somente o prefixo informado
-    * `-q`, `--quiet` - silencia as mensagens de sucesso e de "nada a migrar"
+    * `-p`, `--prefix` - migrates only the given prefix
+    * `-q`, `--quiet` - silences the success and "nothing to migrate" messages
 
-  A task termina com sucesso mesmo que uma migration falhe; confira a saída.
+  The task exits successfully even if a migration fails; check the output.
   """
 
   @switches [quiet: :boolean, prefix: :string]

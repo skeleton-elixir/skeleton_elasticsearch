@@ -1,21 +1,21 @@
 defmodule Skeleton.Elasticsearch do
   @moduledoc ~S"""
-  Camada fina sobre o [Elastix](https://hexdocs.pm/elastix) para índices,
-  documentos, sincronização a partir do Ecto, buscas e migrations no
-  Elasticsearch (7, 8 e 9).
+  A thin layer over [Elastix](https://hexdocs.pm/elastix) for indices,
+  documents, synchronization from Ecto, searches and migrations on
+  Elasticsearch (7, 8 and 9).
 
-  ## Uso
+  ## Usage
 
-  Crie um módulo "cliente" na sua aplicação:
+  Create a "client" module in your application:
 
       defmodule App.Elasticsearch do
         use Skeleton.Elasticsearch, otp_app: :app
 
-        # Opcional: tenants que recebem as migrations de `prefix_migrations`.
+        # Optional: tenants that receive the `prefix_migrations` migrations.
         def prefixes, do: ["tenant1"]
       end
 
-  e configure-o:
+  and configure it:
 
       config :app, elasticsearch_modules: [App.Elasticsearch]
 
@@ -24,33 +24,33 @@ defmodule Skeleton.Elasticsearch do
         repo: App.Repo,
         namespace: :app
 
-  As opções aceitas estão em `Skeleton.Elasticsearch.Config`.
+  The accepted options are in `Skeleton.Elasticsearch.Config`.
 
-  ## Funções geradas
+  ## Generated functions
 
-  O `use` define no seu módulo versões das funções deste módulo **sem** o
-  argumento `config`, que é lido do ambiente da aplicação a cada chamada. Por
-  exemplo, `App.Elasticsearch.save_document("users", id, dados)` chama
-  `save_document(config, "users", id, dados, [], [])`. Também são gerados
-  `config/0` e `prefixes/0` (sobrescrevível; o padrão é `[]`).
+  `use` defines in your module versions of this module's functions **without** the
+  `config` argument, which is read from the application environment on each call.
+  For example, `App.Elasticsearch.save_document("users", id, data)` calls
+  `save_document(config, "users", id, data, [], [])`. `config/0` and `prefixes/0`
+  (overridable; defaults to `[]`) are also generated.
 
-  ## Nomes de índice
+  ## Index names
 
-  Todo nome passado para as funções é expandido por `index_name/3` para
-  `namespace-prefix-index-suffix`, omitindo as partes `nil`. A maioria das
-  funções aceita `:namespace`, `:prefix` e `:suffix` em `opts` para sobrescrever
-  a configuração.
+  Every name passed to the functions is expanded by `index_name/3` to
+  `namespace-prefix-index-suffix`, leaving out the `nil` parts. Most functions
+  accept `:namespace`, `:prefix` and `:suffix` in `opts` to override the
+  configuration.
 
-  ## Retornos
+  ## Return values
 
-  Salvo indicação em contrário, as funções retornam `{:ok, corpo}` ou
-  `{:error, erro}`. `{:error, erro}` ocorre quando o corpo da resposta tem a
-  chave `"error"` ou quando a requisição HTTP falha. Respostas sem essa chave
-  contam como sucesso, mesmo com status diferente de 2xx (por exemplo, apagar um
-  documento que não existe).
+  Unless stated otherwise, the functions return `{:ok, body}` or
+  `{:error, error}`. `{:error, error}` happens when the response body has the
+  `"error"` key or when the HTTP request fails. Responses without that key count
+  as success, even with a non-2xx status (for example, deleting a document that
+  does not exist).
 
-  Quando a opção `:refresh` está ligada, o índice é atualizado (*refresh*) logo
-  após cada operação, o que é útil em testes.
+  When the `:refresh` option is on, the index is refreshed right after each
+  operation, which is useful in tests.
   """
 
   alias Skeleton.Elasticsearch.Config
@@ -143,15 +143,15 @@ defmodule Skeleton.Elasticsearch do
     end
   end
 
-  @typedoc "Configuração do módulo cliente, como definida no ambiente da aplicação."
+  @typedoc "Client module configuration, as defined in the application environment."
   @type config :: keyword()
 
-  @typedoc "Resultado padrão das operações."
+  @typedoc "Default result of the operations."
   @type result :: {:ok, term()} | {:error, term()}
   # Get Index
 
   @doc """
-  Retorna as definições (settings e mappings) do índice.
+  Returns the index definitions (settings and mappings).
 
       App.Elasticsearch.get_index("users")
       #=> {:ok, %{"app-users" => %{"mappings" => ..., "settings" => ...}}}
@@ -168,11 +168,11 @@ defmodule Skeleton.Elasticsearch do
   # Create index
 
   @doc """
-  Cria um índice.
+  Creates an index.
 
-  `data` é o corpo da API de criação e precisa ter `:mappings` com
-  `:properties` (chaves em átomo), pois o campo de controle do `sync`
-  (`last_synced_at` por padrão, do tipo `date`) é acrescentado ali.
+  `data` is the body of the create API and must have `:mappings` with
+  `:properties` (atom keys), since the `sync` control field
+  (`last_synced_at` by default, of type `date`) is added there.
 
       App.Elasticsearch.create_index("users", %{
         mappings: %{properties: %{name: %{type: "text"}}}
@@ -195,7 +195,7 @@ defmodule Skeleton.Elasticsearch do
   # Update index
 
   @doc """
-  Atualiza o mapping de um índice existente (API `_mapping`). Não altera settings.
+  Updates the mapping of an existing index (`_mapping` API). Does not change settings.
 
       App.Elasticsearch.update_index("users", %{properties: %{city: %{type: "keyword"}}})
   """
@@ -211,12 +211,12 @@ defmodule Skeleton.Elasticsearch do
   # Drop index
 
   @doc """
-  Apaga um índice, ou todos os que casam com um padrão com `*`.
+  Deletes an index, or all the ones matching a pattern with `*`.
 
-  **Operação destrutiva.** O padrão é resolvido para nomes concretos antes da
-  exclusão; se nada casar, retorna `{:ok, %{"acknowledged" => true}}`. Sem
-  `suffix` configurado, `"*"` vira `namespace-*`, que alcança todos os índices
-  do namespace.
+  **Destructive operation.** The pattern is resolved to concrete names before the
+  deletion; if nothing matches, returns `{:ok, %{"acknowledged" => true}}`. Without
+  a configured `suffix`, `"*"` becomes `namespace-*`, which reaches every index in
+  the namespace.
   """
   @spec drop_index(config(), String.t(), keyword()) :: result()
   def drop_index(config, index, opts) do
@@ -236,10 +236,10 @@ defmodule Skeleton.Elasticsearch do
     end
   end
 
-  # O Elasticsearch 8 recusa exclusão por curinga
-  # (`action.destructive_requires_name` é `true` por padrão), então o padrão é
-  # resolvido antes para nomes concretos. Um nome simples é mantido como está,
-  # preservando o erro "no such index" quando ele não existe.
+  # Elasticsearch 8 rejects wildcard deletion
+  # (`action.destructive_requires_name` is `true` by default), so the pattern is
+  # resolved to concrete names first. A plain name is kept as is, preserving the
+  # "no such index" error when it does not exist.
   defp resolve_index_names(config, index) do
     if String.contains?(index, "*") do
       case Elastix.Index.get(url(config), index) do
@@ -255,12 +255,12 @@ defmodule Skeleton.Elasticsearch do
   # Truncate index
 
   @doc """
-  Apaga todos os documentos dos índices que casam com `index`, mantendo os
-  índices e preservando os de `schema_migrations`.
+  Deletes all documents from the indices matching `index`, keeping the indices and
+  preserving the `schema_migrations` ones.
 
-  Use um padrão com `*` (por exemplo `"*users*"`): a exclusão dos índices de
-  migration é feita na própria expressão de índices do Elasticsearch, que só
-  aceita exclusões depois de um curinga.
+  Use a pattern with `*` (for example `"*users*"`): the migration indices are
+  excluded in the Elasticsearch index expression itself, which only accepts
+  exclusions after a wildcard.
 
       App.Elasticsearch.truncate_index("*")
   """
@@ -279,8 +279,8 @@ defmodule Skeleton.Elasticsearch do
   # Save document
 
   @doc """
-  Indexa um documento, substituindo o que existir com o mesmo `id`.
-  Com `id` igual a `nil`, o Elasticsearch gera o identificador.
+  Indexes a document, replacing any existing one with the same `id`.
+  When `id` is `nil`, Elasticsearch generates the identifier.
 
       App.Elasticsearch.save_document("users", user.id, %{name: user.name})
   """
@@ -304,8 +304,8 @@ defmodule Skeleton.Elasticsearch do
   # Create document
 
   @doc """
-  Mesmo que `save_document/6`: apesar do nome, sobrescreve um documento
-  existente com o mesmo `id`.
+  Same as `save_document/6`: despite the name, it overwrites an existing document
+  with the same `id`.
   """
   @spec create_document(config(), String.t(), term(), map(), keyword(), keyword()) :: result()
   def create_document(config, index, id, data, url_params, opts),
@@ -314,9 +314,9 @@ defmodule Skeleton.Elasticsearch do
   # Update document
 
   @doc """
-  Atualização parcial: mescla `data` no documento existente.
+  Partial update: merges `data` into the existing document.
 
-      App.Elasticsearch.update_document("users", user.id, %{name: "Novo nome"})
+      App.Elasticsearch.update_document("users", user.id, %{name: "New name"})
   """
   @spec update_document(config(), String.t(), term(), map(), keyword(), keyword()) :: result()
   def update_document(config, index, id, data, url_params, opts) do
@@ -330,12 +330,12 @@ defmodule Skeleton.Elasticsearch do
   # Update document by script
 
   @doc """
-  Atualiza um documento por meio de um script (por padrão, Painless).
+  Updates a document using a script (Painless by default).
 
       App.Elasticsearch.update_document_by_script("users", user.id, %{
         source: "ctx._source.name = params.name",
         lang: "painless",
-        params: %{name: "Novo nome"}
+        params: %{name: "New name"}
       })
   """
   @spec update_document_by_script(config(), String.t(), term(), map(), keyword(), keyword()) ::
@@ -348,9 +348,9 @@ defmodule Skeleton.Elasticsearch do
     |> parse_response(config, index)
   end
 
-  # `Elastix.Document.update/6` monta o caminho com tipo
-  # `/{index}/_doc/{id}/_update`, removido no Elasticsearch 8.
-  # `/{index}/_update/{id}` funciona a partir da versão 7.0.
+  # `Elastix.Document.update/6` builds the typed path
+  # `/{index}/_doc/{id}/_update`, removed in Elasticsearch 8.
+  # `/{index}/_update/{id}` works from version 7.0 on.
   defp post_update(config, index, id, body, url_params) do
     path = "/#{index}/_update/#{id}"
 
@@ -368,8 +368,8 @@ defmodule Skeleton.Elasticsearch do
   # Update documents by query
 
   @doc """
-  Aplica `script` a todos os documentos que casam com `query`
-  (API `_update_by_query`). `query` é só a cláusula, sem a chave `:query`.
+  Applies `script` to every document matching `query`
+  (`_update_by_query` API). `query` is just the clause, without the `:query` key.
 
       App.Elasticsearch.update_documents_by_query(
         "users",
@@ -390,7 +390,7 @@ defmodule Skeleton.Elasticsearch do
   # Delete document
 
   @doc """
-  Apaga um documento pelo `id`.
+  Deletes a document by `id`.
 
       App.Elasticsearch.delete_document("users", user.id)
   """
@@ -406,7 +406,7 @@ defmodule Skeleton.Elasticsearch do
   # Delete documents by query
 
   @doc """
-  Apaga os documentos que casam com `query` (só a cláusula, sem a chave `:query`).
+  Deletes the documents matching `query` (just the clause, without the `:query` key).
 
       App.Elasticsearch.delete_documents_by_query("users", %{term: %{active: false}})
   """
@@ -422,11 +422,11 @@ defmodule Skeleton.Elasticsearch do
   # Bulk
 
   @doc """
-  Envia várias operações de uma vez (API `_bulk`). `rows` é a lista alternada de
-  ações e documentos; `opts[:bulk_opts]` é repassado ao `Elastix.Bulk.post/4`.
+  Sends several operations at once (`_bulk` API). `rows` is the list alternating
+  actions and documents; `opts[:bulk_opts]` is passed on to `Elastix.Bulk.post/4`.
 
-  Falhas em itens individuais **não** viram `{:error, _}`: o retorno é `{:ok, corpo}`
-  com `"errors" => true` no corpo.
+  Failures on individual items do **not** become `{:error, _}`: the return is
+  `{:ok, body}` with `"errors" => true` in the body.
 
       App.Elasticsearch.bulk("users", [
         %{index: %{_id: "1"}},
@@ -440,8 +440,8 @@ defmodule Skeleton.Elasticsearch do
     index = index_name(config, index, opts)
 
     url(config)
-    # Sem `type`, o Elastix envia para `/{index}/_bulk`. O caminho com tipo
-    # `/{index}/_doc/_bulk` foi removido no Elasticsearch 8.
+    # Without `type`, Elastix sends to `/{index}/_bulk`. The typed path
+    # `/{index}/_doc/_bulk` was removed in Elasticsearch 8.
     |> Elastix.Bulk.post(rows, [index: index] ++ (opts[:bulk_opts] || []), url_params)
     |> parse_response(config, index)
   end
@@ -449,11 +449,11 @@ defmodule Skeleton.Elasticsearch do
   # Sync
 
   @doc ~S"""
-  Indexa em lotes todos os registros retornados por uma query Ecto e, ao final,
-  apaga do índice os documentos que não foram tocados nesta execução.
+  Indexes in batches all records returned by an Ecto query and, at the end,
+  deletes from the index the documents that were not touched in this run.
 
-  No módulo cliente a chamada é
-  `sync(index, query, preload, id_field, funcao, url_params \\ [], opts \\ [])`:
+  In the client module the call is
+  `sync(index, query, preload, id_field, function, url_params \\ [], opts \\ [])`:
 
       App.Elasticsearch.sync(
         "users",
@@ -463,29 +463,29 @@ defmodule Skeleton.Elasticsearch do
         &App.UserIndex.build/1
       )
 
-  A paginação usa `limit`/`offset` (substituindo os que houver na query), então
-  ordene a query de forma estável. Cada documento recebe o horário de início no
-  campo `last_synced_at`.
+  Pagination uses `limit`/`offset` (replacing any present in the query), so order
+  the query in a stable way. Each document receives the start time in the
+  `last_synced_at` field.
 
-  ## Opções
+  ## Options
 
-    * `:size` - registros por lote (padrão: `:sync_size`, 500)
-    * `:sync_interval` - pausa entre lotes, em ms (padrão: `:sync_interval`, 300)
-    * `:delete_outdated` - apagar documentos desatualizados (padrão: `true`)
-    * `:repo` - repositório Ecto (padrão: `:repo` da configuração)
+    * `:size` - records per batch (default: `:sync_size`, 500)
+    * `:sync_interval` - pause between batches, in ms (default: `:sync_interval`, 300)
+    * `:delete_outdated` - delete outdated documents (default: `true`)
+    * `:repo` - Ecto repository (default: `:repo` from the configuration)
 
-  A lista `opts` inteira também é repassada para `repo.all/2` e para o bulk.
+  The whole `opts` list is also passed on to `repo.all/2` and to the bulk.
 
-  ## Cuidados
+  ## Caveats
 
-    * Se a query for filtrada, passe `delete_outdated: false`; do contrário, tudo
-      o que ficou fora do filtro é apagado do índice.
-    * A limpeza final **ignora** `:namespace`, `:prefix` e `:suffix` de `opts` e
-      age sobre o índice da configuração. Ao sobrescrever o nome do índice, use
+    * If the query is filtered, pass `delete_outdated: false`; otherwise, everything
+      left out by the filter is deleted from the index.
+    * The final cleanup **ignores** `:namespace`, `:prefix` and `:suffix` from
+      `opts` and acts on the configured index. When overriding the index name, use
       `delete_outdated: false`.
-    * Itens rejeitados pelo bulk não interrompem a sincronização.
+    * Items rejected by the bulk do not stop the synchronization.
 
-  Retorna sempre `:ok`; uma falha na requisição de bulk levanta `MatchError`.
+  Always returns `:ok`; a failed bulk request raises `MatchError`.
   """
   @spec sync(
           config(),
@@ -527,7 +527,7 @@ defmodule Skeleton.Elasticsearch do
     :ok
   end
 
-  # Processa um lote e se chama recursivamente até a query não retornar mais nada.
+  # Processes a batch and calls itself recursively until the query returns nothing.
   defp do_sync(opts) do
     query = from(opts[:query], limit: ^opts[:size], offset: ^opts[:offset])
 
@@ -563,8 +563,8 @@ defmodule Skeleton.Elasticsearch do
   # Delete outdated docs
 
   @doc """
-  Apaga os documentos cujo `last_synced_at` é anterior a `synced_at`.
-  Documentos sem esse campo não são afetados.
+  Deletes the documents whose `last_synced_at` is earlier than `synced_at`.
+  Documents without that field are not affected.
   """
   @spec delete_outdated_documents(config(), String.t(), DateTime.t(), keyword(), keyword()) ::
           result()
@@ -583,9 +583,9 @@ defmodule Skeleton.Elasticsearch do
   # Search
 
   @doc """
-  Executa a busca e retorna o corpo da resposta, sem tupla. Levanta
-  `RuntimeError` se o Elasticsearch recusar a busca, ou `FunctionClauseError` se a
-  requisição falhar (sem conexão, por exemplo).
+  Runs the search and returns the response body, without a tuple. Raises
+  `RuntimeError` if Elasticsearch rejects the search, or `FunctionClauseError` if
+  the request fails (no connection, for example).
 
       App.Elasticsearch.search("users", %{query: %{match_all: %{}}})["hits"]["hits"]
   """
@@ -615,8 +615,8 @@ defmodule Skeleton.Elasticsearch do
   # Count
 
   @doc """
-  Conta os documentos que casam com `query` (API `_count`). Retorna o corpo da
-  resposta. Em caso de erro levanta uma exceção (hoje, `FunctionClauseError`).
+  Counts the documents matching `query` (`_count` API). Returns the response body.
+  On error it raises an exception (currently, `FunctionClauseError`).
 
       App.Elasticsearch.count("users", %{query: %{match_all: %{}}})["count"]
   """
@@ -636,11 +636,11 @@ defmodule Skeleton.Elasticsearch do
   # Refresh
 
   @doc """
-  Faz o *refresh* do índice se a opção `:refresh` estiver ligada ou com
-  `force: true`; caso contrário retorna `nil`.
+  Refreshes the index if the `:refresh` option is on or with `force: true`;
+  otherwise returns `nil`.
 
-  Aqui `index` já é o nome completo. A função `refresh/2` do módulo cliente
-  recebe o nome curto e o expande antes.
+  Here `index` is already the full name. The client module's `refresh/2` function
+  receives the short name and expands it first.
   """
   def refresh(config, index, opts \\ []) do
     if refresh?(config) || opts[:force], do: Elastix.Index.refresh(url(config), index)
@@ -648,7 +648,7 @@ defmodule Skeleton.Elasticsearch do
 
   # Parse response
 
-  # Normaliza o retorno do Elastix. Também dispara o refresh, se configurado.
+  # Normalizes the Elastix return value. Also triggers the refresh, if configured.
   defp parse_response(response, config, index) do
     refresh(config, index)
 
@@ -667,8 +667,8 @@ defmodule Skeleton.Elasticsearch do
   # Create schema migrations index
 
   @doc """
-  Cria o índice `schema_migrations`, que registra as versões já migradas.
-  Se ele já existir, retorna `{:error, _}`.
+  Creates the `schema_migrations` index, which records the versions already migrated.
+  If it already exists, returns `{:error, _}`.
   """
   @spec create_schema_migrations_index(config(), keyword()) :: result()
   def create_schema_migrations_index(config, opts) do
@@ -692,7 +692,7 @@ defmodule Skeleton.Elasticsearch do
 
   # Migrate to new version
 
-  @doc "Registra `version` como aplicada no índice `schema_migrations`."
+  @doc "Records `version` as applied in the `schema_migrations` index."
   @spec migrate_schema_version(config(), integer(), keyword()) :: result()
   def migrate_schema_version(config, version, opts) do
     data = %{version: version}
@@ -714,7 +714,7 @@ defmodule Skeleton.Elasticsearch do
   defp sync_size(config), do: Config.sync_size(config)
 
   @doc """
-  Monta o nome completo do índice: `namespace-prefix-index-suffix`.
+  Builds the full index name: `namespace-prefix-index-suffix`.
 
       iex> Skeleton.Elasticsearch.index_name([namespace: :app, suffix: :dev], "users")
       "app-users-dev"

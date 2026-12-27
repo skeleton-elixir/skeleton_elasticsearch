@@ -1,14 +1,14 @@
 defmodule Skeleton.Elasticsearch.Drop do
   @moduledoc """
-  Apaga os índices de todos os módulos em `:elasticsearch_modules`.
-  É a implementação de `mix skeleton.elasticsearch.drop`. **Destrutivo.**
+  Deletes the indices of all modules in `:elasticsearch_modules`.
+  It is the implementation of `mix skeleton.elasticsearch.drop`. **Destructive.**
   """
 
   alias Skeleton.Elasticsearch.Config
 
   @doc """
-  Chama `drop_index("*")` em cada módulo cliente, o que alcança os índices do
-  namespace (e suffix) configurado. As opções são ignoradas.
+  Calls `drop_index("*")` on each client module, which reaches the indices of the
+  configured namespace (and suffix). The options are ignored.
   """
   @spec run(keyword()) :: :ok
   def run(_opts) do

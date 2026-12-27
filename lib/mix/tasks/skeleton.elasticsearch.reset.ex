@@ -1,7 +1,7 @@
 defmodule Mix.Tasks.Skeleton.Elasticsearch.Reset do
   @moduledoc """
-  Apaga os índices e executa as migrations novamente. **Destrutivo**, sem pedir
-  confirmação: confira o `MIX_ENV` e a `:url` antes.
+  Deletes the indices and runs the migrations again. **Destructive**, without
+  asking for confirmation: check `MIX_ENV` and the `:url` first.
 
       mix skeleton.elasticsearch.reset
       mix skeleton.elasticsearch.reset --quiet

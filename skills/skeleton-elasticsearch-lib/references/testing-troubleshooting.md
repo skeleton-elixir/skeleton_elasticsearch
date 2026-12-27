@@ -1,6 +1,8 @@
-# Testes e solução de problemas
+[English](testing-troubleshooting.md) | [Português (Brasil)](testing-troubleshooting.pt-BR.md)
 
-## Configuração de teste
+# Testing and troubleshooting
+
+## Test configuration
 
 ```elixir
 # config/test.exs
@@ -10,8 +12,8 @@ config :app, App.Elasticsearch,
   refresh: true
 ```
 
-`refresh: true` torna as escritas visíveis para a busca seguinte. Aponte os testes
-somente para um Elasticsearch **local e descartável**.
+`refresh: true` makes writes visible to the next search. Point the tests only at a
+**local, disposable** Elasticsearch.
 
 ```sh
 docker run --rm -d --name es-test -p 9200:9200 \
@@ -19,8 +21,8 @@ docker run --rm -d --name es-test -p 9200:9200 \
   docker.elastic.co/elasticsearch/elasticsearch:8.17.0
 ```
 
-Se a porta 9200 já estiver ocupada, não reaproveite a instância sem saber o que há
-nela: use outra porta.
+If port 9200 is already taken, do not reuse the instance without knowing what is
+in it: use another port.
 
 ```elixir
 # mix.exs
@@ -49,7 +51,7 @@ end
 defmodule App.UserSearchTest do
   use App.SearchCase, async: false
 
-  test "busca por nome" do
+  test "searches by name" do
     {:ok, _} = App.Elasticsearch.save_document("users", "1", %{name: "Ana"})
 
     assert [%{"_id" => "1"}] = App.UserSearch.search(%{name: "Ana"})["hits"]["hits"]
@@ -57,36 +59,36 @@ defmodule App.UserSearchTest do
 end
 ```
 
-Use `async: false`: os índices são compartilhados.
+Use `async: false`: the indices are shared.
 
-Para testar a montagem da query não é preciso Elasticsearch:
+Testing query building does not require Elasticsearch:
 
 ```elixir
 assert %{size: 5} = App.UserSearch.build_query(%{}, size: 5)
 ```
 
-## Problemas comuns
+## Common problems
 
-| Sintoma | Causa e solução |
+| Symptom | Cause and fix |
 |---|---|
-| Documentos sumiram depois do `sync` | ver [sync.md](sync.md): `prefix:` em `opts` ou query filtrada |
-| `raise("OTP App required")`, `"Index required"`, `"Elasticsearch required"` | opção faltando no `use` |
-| `MatchError` em `get_app_name` | falta `config :app, elasticsearch_modules: [...]`, ou a aplicação não foi carregada |
-| `FunctionClauseError` em `RuntimeError.exception/1` | `search` sem conexão, ou erro em `count`: confira a `:url` e o cluster; reproduza com `get_index` para ver o erro |
-| `RuntimeError` em `search` | query recusada; a mensagem traz o erro do Elasticsearch |
-| `index_not_found_exception` / `no such index` | migration não executada, ou `suffix`/`prefix` diferente |
-| `resource_already_exists_exception` | índice já criado |
-| `strict_dynamic_mapping_exception` ou campo que não é buscável | campo fora do mapping |
-| `ArgumentError` em `create_index` | falta `mappings` no corpo |
-| `"Migrations already up in default"` | nada pendente |
-| Migration não roda | versão menor que a última aplicada |
-| `"... raise/1 and reraise/2 expect ..."` no `migrate` | a migration devolveu `{:error, mapa}`; o erro está dentro da mensagem |
-| `UndefinedFunctionError` de `change/1` | migration de prefixo definida como `change/0` |
-| Documento recém-salvo não aparece | falta *refresh* (`refresh: true` em teste ou `refresh(index, force: true)`) |
-| Timeout | ajuste `config :elastix, httpoison_options:` ou reduza `:sync_size` |
-| Erro de autenticação | use `custom_headers` do Elastix (ver SKILL.md) |
+| Documents disappeared after `sync` | see [sync.md](sync.md): `prefix:` in `opts` or a filtered query |
+| `raise("OTP App required")`, `"Index required"`, `"Elasticsearch required"` | missing option in `use` |
+| `MatchError` in `get_app_name` | `config :app, elasticsearch_modules: [...]` is missing, or the application was not loaded |
+| `FunctionClauseError` in `RuntimeError.exception/1` | `search` without a connection, or an error in `count`: check the `:url` and the cluster; reproduce with `get_index` to see the error |
+| `RuntimeError` in `search` | query rejected; the message carries the Elasticsearch error |
+| `index_not_found_exception` / `no such index` | migration not run, or a different `suffix`/`prefix` |
+| `resource_already_exists_exception` | index already created |
+| `strict_dynamic_mapping_exception` or a field that is not searchable | field not in the mapping |
+| `ArgumentError` in `create_index` | `mappings` is missing from the body |
+| `"Migrations already up in default"` | nothing pending |
+| Migration does not run | version lower than the last applied one |
+| `"... raise/1 and reraise/2 expect ..."` in `migrate` | the migration returned `{:error, map}`; the error is inside the message |
+| `UndefinedFunctionError` for `change/1` | prefix migration defined as `change/0` |
+| A just-saved document does not show up | missing refresh (`refresh: true` in tests or `refresh(index, force: true)`) |
+| Timeout | adjust `config :elastix, httpoison_options:` or reduce `:sync_size` |
+| Authentication error | use Elastix `custom_headers` (see SKILL.md) |
 
-## Depuração
+## Debugging
 
 ```elixir
 App.Elasticsearch.config()

@@ -1,14 +1,16 @@
-# Módulos de busca
+[English](search.md) | [Português (Brasil)](search.pt-BR.md)
 
-## Funções geradas
+# Search modules
 
-| Função | Faz |
+## Generated functions
+
+| Function | Does |
 |---|---|
-| `search(params, opts \\ [])` | monta e executa; devolve o corpo da resposta |
-| `build_query(params, opts \\ [])` | só monta o mapa |
-| `search_from_query(query)` | executa um mapa pronto (não aceita `opts`) |
-| `add_query(query, new_query)` | mescla cláusulas |
-| `config()` | configuração do cliente |
+| `search(params, opts \\ [])` | builds and runs; returns the response body |
+| `build_query(params, opts \\ [])` | only builds the map |
+| `search_from_query(query)` | runs a ready-made map (does not accept `opts`) |
+| `add_query(query, new_query)` | merges clauses |
+| `config()` | client configuration |
 
 `opts`: `:size`, `:from`, `:namespace`, `:prefix`, `:suffix`.
 
@@ -21,35 +23,35 @@ App.UserSearch.search_from_query(Map.put(query, :track_total_hits, true))
 
 ## Callbacks
 
-| Callback | Chamada |
+| Callback | Called |
 |---|---|
-| `start_query(params)` | query inicial do módulo (padrão `%{}`) |
-| `filter_by(query, {chave, valor}, params)` | uma vez por parâmetro |
-| `sort_by(query, nome, params)` | uma vez por item de `params["sort_by"]` |
-| `aggs_by(query, nome, params)` | uma vez por item de `params["aggs_by"]` |
+| `start_query(params)` | initial query of the module (default `%{}`) |
+| `filter_by(query, {key, value}, params)` | once per parameter |
+| `sort_by(query, name, params)` | once per item of `params["sort_by"]` |
+| `aggs_by(query, name, params)` | once per item of `params["aggs_by"]` |
 
-- Chaves e nomes chegam como **strings**, mesmo que você passe átomos.
-- O que não tiver cláusula é ignorado (não crie você um "pega-tudo").
-- Mantenha as cláusulas de cada callback juntas no módulo.
-- `sort_by` e `aggs_by` recebem **listas**.
-- A ordem entre filtros não é garantida; a ordem da lista `sort_by` é respeitada.
+- Keys and names arrive as **strings**, even if you pass atoms.
+- Whatever has no clause is ignored (do not write a catch-all yourself).
+- Keep the clauses of each callback together in the module.
+- `sort_by` and `aggs_by` receive **lists**.
+- The order between filters is not guaranteed; the order of the `sort_by` list is respected.
 
-## Ordem de montagem
+## Build order
 
-1. `:start_query` da configuração, mesclada (no primeiro nível) com `start_query/1`;
-2. filtros;
-3. ordenações;
-4. `:size` e `:from` de `opts`;
-5. agregações;
-6. ajuste de `function_score`.
+1. `:start_query` from the configuration, merged (at the top level) with `start_query/1`;
+2. filters;
+3. sorts;
+4. `:size` and `:from` from `opts`;
+5. aggregations;
+6. `function_score` adjustment.
 
 ## `add_query`
 
-Listas são concatenadas, mapas são mesclados recursivamente e outros valores são
-substituídos. Os dois lados de uma mesma chave precisam ter o mesmo formato: não
-misture `must: %{...}` com `must: [...]`. Use sempre listas.
+Lists are concatenated, maps are merged recursively and other values are
+replaced. Both sides of the same key must have the same shape: do not mix
+`must: %{...}` with `must: [...]`. Always use lists.
 
-## Escopo obrigatório e paginação
+## Mandatory scope and pagination
 
 ```elixir
 # lib/app/products/product_search.ex
@@ -71,27 +73,27 @@ end
 ```
 
 ```elixir
-App.ProductSearch.build_query(%{term: "mesa", seed: "1", sort_by: ["random"]})
+App.ProductSearch.build_query(%{term: "table", seed: "1", sort_by: ["random"]})
 #=> %{query: %{function_score: %{
 #     query: %{bool: %{filter: [...], must: [...]}},
 #     random_score: %{seed: "1", field: "_seq_no"}
 #   }}}
 ```
 
-(se `:start_query` estiver configurada, as chaves dela também aparecem)
+(if `:start_query` is configured, its keys also show up)
 
-Ao receber parâmetros de uma requisição, escolha as chaves aceitas e limite o
-tamanho da página:
+When receiving parameters from a request, pick the accepted keys and limit the
+page size:
 
 ```elixir
 params = Map.take(conn.params, ["term", "sort_by"])
 App.ProductSearch.search(params, size: 20, from: 0)
 ```
 
-`from` + `size` acima de 10.000 é recusado pelo Elasticsearch por padrão; para
-isso use `search_after` em um mapa montado com `build_query`.
+`from` + `size` above 10,000 is rejected by Elasticsearch by default; for that,
+use `search_after` on a map built with `build_query`.
 
-## Lendo o resultado
+## Reading the result
 
 ```elixir
 result = App.UserSearch.search(%{aggs_by: ["email"]}, size: 20)
@@ -101,4 +103,4 @@ total = result["hits"]["total"]["value"]
 buckets = result["aggregations"]["emails"]["buckets"]
 ```
 
-No ES 8+ não é possível agregar por `_id`: agregue por um campo `keyword`.
+On ES 8+ you cannot aggregate by `_id`: aggregate by a `keyword` field.

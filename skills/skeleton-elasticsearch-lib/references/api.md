@@ -1,52 +1,54 @@
-# Referência da API
+[English](api.md) | [Português (Brasil)](api.pt-BR.md)
+
+# API reference
 
 ## `use Skeleton.Elasticsearch, otp_app: :app`
 
-`otp_app` é obrigatório. O módulo ganha as funções abaixo, todas lendo a
-configuração de `Application.get_env(:app, Modulo)`.
+`otp_app` is required. The module gets the functions below, all reading the
+configuration from `Application.get_env(:app, Module)`.
 
-`url_params` é uma keyword list que vira query string (por exemplo
-`[routing: "a"]` ou `[refresh: true]`). `opts` aceita `:namespace`, `:prefix` e
-`:suffix` para sobrescrever o nome do índice.
+`url_params` is a keyword list that becomes a query string (for example
+`[routing: "a"]` or `[refresh: true]`). `opts` accepts `:namespace`, `:prefix` and
+`:suffix` to override the index name.
 
-| Função do módulo cliente | Faz | Retorno |
+| Client module function | Does | Returns |
 |---|---|---|
-| `config()` | configuração atual | keyword list |
-| `prefixes()` | tenants (sobrescrevível, padrão `[]`) | lista |
-| `index_name(index, opts \\ [])` | nome completo | string |
-| `get_index(index, opts \\ [])` | settings e mappings | `{:ok, _}` / `{:error, _}` |
-| `create_index(index, data, opts \\ [])` | cria o índice | idem |
-| `update_index(index, data, url_params \\ [], opts \\ [])` | altera o mapping (não os settings) | idem |
-| `truncate_index(index, url_params \\ [], opts \\ [])` | apaga os documentos | idem |
-| `drop_index(index, opts \\ [])` | **apaga índices** | idem |
-| `save_document(index, id, data, url_params \\ [], opts \\ [])` | indexa ou substitui; `id` `nil` gera um | idem |
-| `create_document(index, id, data, url_params \\ [], opts \\ [])` | igual a `save_document` | idem |
-| `update_document(index, id, data, url_params \\ [], opts \\ [])` | atualização parcial | idem |
-| `update_document_by_script(index, id, script, url_params \\ [], opts \\ [])` | atualiza por script | idem |
-| `update_documents_by_query(index, query, script, url_params \\ [], opts \\ [])` | `_update_by_query` | idem |
-| `delete_document(index, id, url_params \\ [], opts \\ [])` | apaga por id | idem |
-| `delete_documents_by_query(index, query, url_params \\ [], opts \\ [])` | apaga por query | idem |
-| `delete_outdated_documents(index, synced_at, url_params \\ [], opts \\ [])` | apaga `last_synced_at < synced_at` | idem |
-| `bulk(index, rows, url_params \\ [], opts \\ [])` | `_bulk` | idem |
-| `sync(index, query, preload, id_field, fun, url_params \\ [], opts \\ [])` | ver [sync.md](sync.md) | `:ok` |
-| `search(index, query, opts \\ [])` | `_search` | corpo, ou exceção |
-| `count(index, query, opts \\ [])` | `_count` | corpo, ou exceção |
-| `refresh(index, opts \\ [])` | *refresh* se `:refresh` ou `force: true` | resposta HTTP do Elastix, ou `nil` |
-| `create_schema_migrations_index(opts \\ [])` | cria o índice de versões | `{:ok, _}` / `{:error, _}` |
-| `migrate_schema_version(version, opts \\ [])` | registra uma versão | idem |
+| `config()` | current configuration | keyword list |
+| `prefixes()` | tenants (overridable, default `[]`) | list |
+| `index_name(index, opts \\ [])` | full name | string |
+| `get_index(index, opts \\ [])` | settings and mappings | `{:ok, _}` / `{:error, _}` |
+| `create_index(index, data, opts \\ [])` | creates the index | same |
+| `update_index(index, data, url_params \\ [], opts \\ [])` | changes the mapping (not the settings) | same |
+| `truncate_index(index, url_params \\ [], opts \\ [])` | deletes the documents | same |
+| `drop_index(index, opts \\ [])` | **deletes indices** | same |
+| `save_document(index, id, data, url_params \\ [], opts \\ [])` | indexes or replaces; a `nil` `id` generates one | same |
+| `create_document(index, id, data, url_params \\ [], opts \\ [])` | same as `save_document` | same |
+| `update_document(index, id, data, url_params \\ [], opts \\ [])` | partial update | same |
+| `update_document_by_script(index, id, script, url_params \\ [], opts \\ [])` | updates by script | same |
+| `update_documents_by_query(index, query, script, url_params \\ [], opts \\ [])` | `_update_by_query` | same |
+| `delete_document(index, id, url_params \\ [], opts \\ [])` | deletes by id | same |
+| `delete_documents_by_query(index, query, url_params \\ [], opts \\ [])` | deletes by query | same |
+| `delete_outdated_documents(index, synced_at, url_params \\ [], opts \\ [])` | deletes `last_synced_at < synced_at` | same |
+| `bulk(index, rows, url_params \\ [], opts \\ [])` | `_bulk` | same |
+| `sync(index, query, preload, id_field, fun, url_params \\ [], opts \\ [])` | see [sync.md](sync.md) | `:ok` |
+| `search(index, query, opts \\ [])` | `_search` | body, or exception |
+| `count(index, query, opts \\ [])` | `_count` | body, or exception |
+| `refresh(index, opts \\ [])` | refresh if `:refresh` or `force: true` | Elastix HTTP response, or `nil` |
+| `create_schema_migrations_index(opts \\ [])` | creates the versions index | `{:ok, _}` / `{:error, _}` |
+| `migrate_schema_version(version, opts \\ [])` | records a version | same |
 
-`{:error, _}` ocorre quando a resposta tem a chave `"error"` ou a requisição
-falha. Um status 404 sem `"error"` (apagar documento inexistente) é `{:ok, corpo}`
-com `"result" => "not_found"`.
+`{:error, _}` happens when the response has the `"error"` key or the request
+fails. A 404 status without `"error"` (deleting a missing document) is
+`{:ok, body}` with `"result" => "not_found"`.
 
-### `query` com ou sem `:query`
+### `query` with or without `:query`
 
 ```elixir
-# corpo completo
+# full body
 App.Elasticsearch.search("users", %{query: %{match_all: %{}}, size: 5})
 App.Elasticsearch.count("users", %{query: %{term: %{email: "a@b.com"}}})
 
-# somente a cláusula
+# just the clause
 App.Elasticsearch.delete_documents_by_query("users", %{term: %{email: "a@b.com"}})
 
 App.Elasticsearch.update_documents_by_query(
@@ -56,7 +58,7 @@ App.Elasticsearch.update_documents_by_query(
 )
 ```
 
-### Outros exemplos
+### Other examples
 
 ```elixir
 App.Elasticsearch.create_index("products", %{
@@ -78,17 +80,17 @@ App.Elasticsearch.bulk("users", [
   %{delete: %{_id: "2"}}
 ])
 
-App.Elasticsearch.truncate_index("*")        # todos, menos os de schema_migrations
-App.Elasticsearch.drop_index("*products*")   # DESTRUTIVO
+App.Elasticsearch.truncate_index("*")        # all, except the schema_migrations ones
+App.Elasticsearch.drop_index("*products*")   # DESTRUCTIVE
 ```
 
-- `create_index` exige `data.mappings.properties` (chaves em átomo): o campo
-  `last_synced_at` é acrescentado ali.
-- `truncate_index` precisa de um padrão com `*`.
-- `drop_index` com `*` resolve os nomes antes de apagar (o ES 8 recusa curinga);
-  sem correspondência, devolve `{:ok, %{"acknowledged" => true}}`.
-- `bulk`: falhas por item não viram `{:error, _}`. Confira `body["errors"]`.
-  `opts[:bulk_opts]` vai para o `Elastix.Bulk.post/4` (por exemplo
+- `create_index` requires `data.mappings.properties` (atom keys): the
+  `last_synced_at` field is added there.
+- `truncate_index` needs a pattern with `*`.
+- `drop_index` with `*` resolves the names before deleting (ES 8 rejects
+  wildcards); with no match, it returns `{:ok, %{"acknowledged" => true}}`.
+- `bulk`: per-item failures do not become `{:error, _}`. Check `body["errors"]`.
+  `opts[:bulk_opts]` goes to `Elastix.Bulk.post/4` (for example
   `[httpoison_options: [recv_timeout: 600_000]]`).
 
 ```elixir
@@ -101,40 +103,40 @@ end
 
 ## `use Skeleton.Elasticsearch.Search, otp_app:, elasticsearch:, index:`
 
-As três opções são obrigatórias. Ver [search.md](search.md).
+All three options are required. See [search.md](search.md).
 
-## Configuração do módulo cliente
+## Client module configuration
 
-| Chave | Padrão | Uso |
+| Key | Default | Use |
 |---|---|---|
-| `:url` | obrigatória | endereço do cluster |
-| `:repo` | `nil` | usado no `sync` |
-| `:namespace` | `"app"` | início do nome do índice |
-| `:prefix` | `nil` | antes do nome do índice |
-| `:suffix` | `nil` | fim do nome |
-| `:refresh` | `nil` | *refresh* após cada operação |
-| `:start_query` | `%{}` | base das buscas montadas |
-| `:sort_param` | `"sort_by"` | string; parâmetro de ordenação |
-| `:aggs_param` | `"aggs_by"` | string; parâmetro de agregação |
-| `:last_synced_at_field` | `"last_synced_at"` | string; campo de controle |
-| `:sync_modules` | `[]` | `{Modulo, :funcao, args}` |
-| `:sync_interval` | `300` | ms entre lotes |
-| `:sync_size` | `500` | registros por lote |
+| `:url` | required | cluster address |
+| `:repo` | `nil` | used by `sync` |
+| `:namespace` | `"app"` | start of the index name |
+| `:prefix` | `nil` | before the index name |
+| `:suffix` | `nil` | end of the name |
+| `:refresh` | `nil` | refresh after each operation |
+| `:start_query` | `%{}` | base of the built searches |
+| `:sort_param` | `"sort_by"` | string; sorting parameter |
+| `:aggs_param` | `"aggs_by"` | string; aggregation parameter |
+| `:last_synced_at_field` | `"last_synced_at"` | string; control field |
+| `:sync_modules` | `[]` | `{Module, :function, args}` |
+| `:sync_interval` | `300` | ms between batches |
+| `:sync_size` | `500` | records per batch |
 
-`:priv` e `:size` têm leitores em `Skeleton.Elasticsearch.Config`, mas **não têm
-efeito**.
+`:priv` and `:size` have readers in `Skeleton.Elasticsearch.Config`, but **have no
+effect**.
 
-Da aplicação: `config :app, elasticsearch_modules: [App.Elasticsearch]`.
+At the application level: `config :app, elasticsearch_modules: [App.Elasticsearch]`.
 
-## Módulos auxiliares
+## Auxiliary modules
 
-| Função | Faz |
+| Function | Does |
 |---|---|
-| `Skeleton.Elasticsearch.Migrate.run(opts)` | migra (`:prefix`, `:quiet`) |
-| `Skeleton.Elasticsearch.Reset.run(opts)` | **apaga** e migra |
-| `Skeleton.Elasticsearch.Drop.run(opts)` | **apaga** |
-| `Skeleton.Elasticsearch.Sync.run(names)` | roda os `sync_modules` |
-| `Skeleton.Elasticsearch.Config` | leitores das chaves acima e `get_app_name/0` |
+| `Skeleton.Elasticsearch.Migrate.run(opts)` | migrates (`:prefix`, `:quiet`) |
+| `Skeleton.Elasticsearch.Reset.run(opts)` | **deletes** and migrates |
+| `Skeleton.Elasticsearch.Drop.run(opts)` | **deletes** |
+| `Skeleton.Elasticsearch.Sync.run(names)` | runs the `sync_modules` |
+| `Skeleton.Elasticsearch.Config` | readers for the keys above and `get_app_name/0` |
 
-`get_app_name/0` pega a primeira aplicação carregada com `:elasticsearch_modules`:
-configure a chave em **uma** só aplicação (atenção em umbrellas).
+`get_app_name/0` takes the first loaded application with `:elasticsearch_modules`:
+set the key in **only one** application (watch out in umbrellas).

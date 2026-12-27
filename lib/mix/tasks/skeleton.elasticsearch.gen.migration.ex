@@ -1,22 +1,22 @@
 defmodule Mix.Tasks.Skeleton.Elasticsearch.Gen.Migration do
   @moduledoc """
-  Gera um arquivo de migration para cada módulo em `:elasticsearch_modules` do
-  projeto atual.
+  Generates a migration file for each module in `:elasticsearch_modules` of the
+  current project.
 
       mix skeleton.elasticsearch.gen.migration create_users --template create
       mix skeleton.elasticsearch.gen.migration add_city --template update
       mix skeleton.elasticsearch.gen.migration create_tasks --template create --prefix
 
-  ## Opções
+  ## Options
 
-    * `-t`, `--template` - `create`, `update` ou `drop`; sem ela, o `change` sai vazio
-    * `--prefix` - grava em `priv/elasticsearch/prefix_migrations`
+    * `-t`, `--template` - `create`, `update` or `drop`; without it, `change` is left empty
+    * `--prefix` - writes to `priv/elasticsearch/prefix_migrations`
 
-  Os templates usam o índice de exemplo `"index"`: ajuste o nome e o mapping.
+  The templates use the example index `"index"`: adjust the name and the mapping.
 
-  Um `change` vazio precisa ser preenchido para retornar `{:ok, _}`; com
-  `--prefix`, ele também precisa passar a receber `[prefix: prefix]`, ou seja,
-  use `--template` nesse caso.
+  An empty `change` has to be filled in to return `{:ok, _}`; with `--prefix`, it
+  also has to be changed to receive `[prefix: prefix]`, so use `--template` in that
+  case.
   """
 
   import Macro, only: [camelize: 1, underscore: 1]

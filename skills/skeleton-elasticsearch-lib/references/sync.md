@@ -1,39 +1,41 @@
-# Sincronização
+[English](sync.md) | [Português (Brasil)](sync.pt-BR.md)
+
+# Synchronization
 
 ```elixir
 App.Elasticsearch.sync(index, query, preload, id_field, fun, url_params \\ [], opts \\ [])
 ```
 
-1. guarda o horário de início;
-2. lê lotes com `limit`/`offset` (substituem os da query), aplica o `preload`;
-3. envia cada lote por bulk, com `fun.(item)` mais `last_synced_at`;
-4. pausa `:sync_interval` ms e repete até vir um lote vazio;
-5. se `:delete_outdated` (padrão `true`), apaga o que tem `last_synced_at`
-   anterior ao início.
+1. stores the start time;
+2. reads batches with `limit`/`offset` (replacing the query's ones), applies the `preload`;
+3. sends each batch by bulk, with `fun.(item)` plus `last_synced_at`;
+4. pauses `:sync_interval` ms and repeats until an empty batch comes back;
+5. if `:delete_outdated` (default `true`), deletes whatever has a `last_synced_at`
+   earlier than the start.
 
-| Opção | Padrão |
+| Option | Default |
 |---|---|
 | `:size` | `:sync_size` (500) |
 | `:sync_interval` | `:sync_interval` (300 ms) |
 | `:delete_outdated` | `true` |
-| `:repo` | `:repo` da configuração |
+| `:repo` | `:repo` from the configuration |
 
-`opts` inteira também vai para `repo.all/2` (assim `prefix:` escolhe também o
-schema do PostgreSQL) e para o `bulk`.
+The whole `opts` also goes to `repo.all/2` (so `prefix:` also selects the
+PostgreSQL schema) and to `bulk`.
 
-## ⚠️ Cuidados que evitam perda de dados
+## ⚠️ Precautions that avoid data loss
 
-1. **`prefix:`, `namespace:` ou `suffix:` em `opts`:** a limpeza ignora essas
-   opções e apaga documentos do índice da configuração. Use
+1. **`prefix:`, `namespace:` or `suffix:` in `opts`:** the cleanup ignores these
+   options and deletes documents from the configured index. Use
    `delete_outdated: false`.
-2. **Query filtrada:** tudo fora do filtro é apagado. Use `delete_outdated: false`.
-3. **Falhas por item no bulk** (mapping incompatível, por exemplo) não são
-   detectadas; a limpeza pode apagar a versão antiga do documento rejeitado.
-4. **Documentos gravados durante o sync** com `save_document` não têm
-   `last_synced_at` e não são apagados pela limpeza.
-5. Sem `order_by` estável, a paginação por offset pode pular registros, que então
-   são apagados. Ordene por colunas imutáveis, com o id no final. Exclusões no
-   banco durante o sync também deslocam o offset.
+2. **Filtered query:** everything outside the filter is deleted. Use `delete_outdated: false`.
+3. **Per-item bulk failures** (incompatible mapping, for example) are not
+   detected; the cleanup may delete the old version of the rejected document.
+4. **Documents written during the sync** with `save_document` have no
+   `last_synced_at` and are not deleted by the cleanup.
+5. Without a stable `order_by`, offset pagination may skip records, which are then
+   deleted. Order by immutable columns, with the id last. Deletions in the
+   database during the sync also shift the offset.
 
 ## Multi-tenant
 
@@ -80,8 +82,8 @@ config :app, App.Elasticsearch,
 ```
 
 ```sh
-mix skeleton.elasticsearch.sync                  # todos
-mix skeleton.elasticsearch.sync App.UserIndex    # só esse (nome completo)
+mix skeleton.elasticsearch.sync                  # all
+mix skeleton.elasticsearch.sync App.UserIndex    # only this one (full name)
 ```
 
-Falha de requisição no bulk levanta `MatchError` e interrompe a execução.
+A failed bulk request raises `MatchError` and stops the run.

@@ -1,7 +1,7 @@
 defmodule Mix.Tasks.Skeleton.Elasticsearch.Drop do
   @moduledoc """
-  Apaga os índices dos módulos em `:elasticsearch_modules`. **Destrutivo**, sem
-  pedir confirmação: confira o `MIX_ENV` e a `:url` antes.
+  Deletes the indices of the modules in `:elasticsearch_modules`. **Destructive**,
+  without asking for confirmation: check `MIX_ENV` and the `:url` first.
 
       mix skeleton.elasticsearch.drop
   """

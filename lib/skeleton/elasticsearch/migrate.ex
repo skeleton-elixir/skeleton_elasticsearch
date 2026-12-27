@@ -1,17 +1,17 @@
 defmodule Skeleton.Elasticsearch.Migrate do
   @moduledoc """
-  Executa as migrations do Elasticsearch.
-  É a implementação de `mix skeleton.elasticsearch.migrate`.
+  Runs the Elasticsearch migrations.
+  It is the implementation of `mix skeleton.elasticsearch.migrate`.
 
-  Os arquivos são lidos a partir do diretório atual:
+  The files are read from the current directory:
 
-    * `priv/elasticsearch/migrations/` - índices globais; o módulo define `change/0`
-    * `priv/elasticsearch/prefix_migrations/` - executadas para cada item de
-      `prefixes/0`; o módulo define `change(prefix: prefix)`
+    * `priv/elasticsearch/migrations/` - global indices; the module defines `change/0`
+    * `priv/elasticsearch/prefix_migrations/` - run for each item of
+      `prefixes/0`; the module defines `change(prefix: prefix)`
 
-  Cada arquivo se chama `<versão>_<nome>.exs`, define um único módulo e `change`
-  deve retornar `{:ok, _}` ou `{:error, _}` (o retorno de `create_index`,
-  `update_index` ou `drop_index` já serve).
+  Each file is named `<version>_<name>.exs`, defines a single module, and `change`
+  must return `{:ok, _}` or `{:error, _}` (the return of `create_index`,
+  `update_index` or `drop_index` already works).
 
       defmodule App.Elasticsearch.Migrations.CreateUsers do
         import App.Elasticsearch
@@ -21,22 +21,22 @@ defmodule Skeleton.Elasticsearch.Migrate do
         end
       end
 
-  Só são executadas as versões maiores que a última registrada: uma migration com
-  timestamp anterior a ela (vinda de outra branch, por exemplo) é ignorada.
+  Only versions greater than the last recorded one are run: a migration with a
+  timestamp earlier than it (coming from another branch, for example) is ignored.
   """
 
   alias Skeleton.Elasticsearch.Config
 
   @doc """
-  Executa as migrations pendentes de todos os módulos clientes.
+  Runs the pending migrations of all client modules.
 
-  Opções:
+  Options:
 
-    * `:prefix` - migra somente esse prefixo
-    * `:quiet` - não imprime as migrations aplicadas nem avisa quando não há nada
+    * `:prefix` - migrates only this prefix
+    * `:quiet` - does not print the applied migrations nor warn when there is nothing to do
 
-  Erros são impressos e **não** são propagados: a função segue para o próximo
-  prefixo e retorna `:ok`.
+  Errors are printed and **not** propagated: the function moves on to the next
+  prefix and returns `:ok`.
   """
   @spec run(keyword()) :: :ok
   def run(opts) do
@@ -66,7 +66,7 @@ defmodule Skeleton.Elasticsearch.Migrate do
     end)
   end
 
-  # Maior versão registrada em `schema_migrations`, ou 0 se não houver nenhuma.
+  # Highest version recorded in `schema_migrations`, or 0 if there is none.
   defp get_last_version(elasticsearch, opts) do
     query = %{
       size: 1,
@@ -88,8 +88,8 @@ defmodule Skeleton.Elasticsearch.Migrate do
     |> Kernel.||(0)
   end
 
-  # Carrega cada arquivo pendente, executa `change` e descarrega o módulo para que
-  # ele possa ser recarregado (por exemplo, para o próximo prefixo).
+  # Loads each pending file, runs `change` and unloads the module so that it can
+  # be loaded again (for example, for the next prefix).
   defp run_migrations(elasticsearch, last_version, opts) do
     path =
       if opts[:prefix] do

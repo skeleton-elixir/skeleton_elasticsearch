@@ -1,6 +1,6 @@
 defmodule Mix.Tasks.Skeleton.Elasticsearch.Sync do
   @moduledoc """
-  Executa os indexadores de `:sync_modules`. Veja `Skeleton.Elasticsearch.Sync`.
+  Runs the indexers in `:sync_modules`. See `Skeleton.Elasticsearch.Sync`.
 
       mix skeleton.elasticsearch.sync
       mix skeleton.elasticsearch.sync App.UserIndex App.PostIndex
