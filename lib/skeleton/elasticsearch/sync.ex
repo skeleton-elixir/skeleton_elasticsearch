@@ -1,6 +1,23 @@
 defmodule Skeleton.Elasticsearch.Sync do
+  @moduledoc """
+  Executa os indexadores declarados em `:sync_modules`.
+  É a implementação de `mix skeleton.elasticsearch.sync`.
+
+      config :app, App.Elasticsearch,
+        sync_modules: [
+          {App.UserIndex, :sync, []}
+        ]
+  """
+
   alias Skeleton.Elasticsearch.Config
 
+  @doc """
+  Chama `apply(modulo, funcao, args)` para cada entrada de `:sync_modules`.
+
+  `names` é uma lista de nomes de módulos (sem o prefixo `Elixir.`, como
+  `"App.UserIndex"`); vazia ou `nil` executa todos.
+  """
+  @spec run([String.t()] | nil) :: :ok
   def run(opts) do
     app = Config.get_app_name()
 
@@ -25,7 +42,7 @@ defmodule Skeleton.Elasticsearch.Sync do
   end
 
   defp inform_which_modules_will_be_indexed(filtered_config_sync_modules, user_sync_modules) do
-    cond  do
+    cond do
       filtered_config_sync_modules == [] and user_sync_modules != [] ->
         IO.puts("""
         \n
@@ -33,15 +50,20 @@ defmodule Skeleton.Elasticsearch.Sync do
 
         Example: MyApp.Accounts.UserIndexer
         """)
+
         IO.puts("")
 
       filtered_config_sync_modules == [] ->
-        IO.puts("\nNo indexers found! You need to configure `sync_modules` in your Skeleton Elasticsearch settings\n")
+        IO.puts(
+          "\nNo indexers found! You need to configure `sync_modules` in your Skeleton Elasticsearch settings\n"
+        )
 
       true ->
         module_names =
           filtered_config_sync_modules
-          |> Enum.map(fn {module_name, _, _} -> module_name |> to_string() |> String.replace("Elixir.", "") end)
+          |> Enum.map(fn {module_name, _, _} ->
+            module_name |> to_string() |> String.replace("Elixir.", "")
+          end)
           |> Enum.join(", ")
 
         IO.puts("\nThe modules #{module_names} will be indexed!\n")

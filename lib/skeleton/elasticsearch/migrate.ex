@@ -1,6 +1,44 @@
 defmodule Skeleton.Elasticsearch.Migrate do
+  @moduledoc """
+  Executa as migrations do Elasticsearch.
+  É a implementação de `mix skeleton.elasticsearch.migrate`.
+
+  Os arquivos são lidos a partir do diretório atual:
+
+    * `priv/elasticsearch/migrations/` - índices globais; o módulo define `change/0`
+    * `priv/elasticsearch/prefix_migrations/` - executadas para cada item de
+      `prefixes/0`; o módulo define `change(prefix: prefix)`
+
+  Cada arquivo se chama `<versão>_<nome>.exs`, define um único módulo e `change`
+  deve retornar `{:ok, _}` ou `{:error, _}` (o retorno de `create_index`,
+  `update_index` ou `drop_index` já serve).
+
+      defmodule App.Elasticsearch.Migrations.CreateUsers do
+        import App.Elasticsearch
+
+        def change do
+          create_index("users", %{mappings: %{properties: %{name: %{type: "text"}}}})
+        end
+      end
+
+  Só são executadas as versões maiores que a última registrada: uma migration com
+  timestamp anterior a ela (vinda de outra branch, por exemplo) é ignorada.
+  """
+
   alias Skeleton.Elasticsearch.Config
 
+  @doc """
+  Executa as migrations pendentes de todos os módulos clientes.
+
+  Opções:
+
+    * `:prefix` - migra somente esse prefixo
+    * `:quiet` - não imprime as migrations aplicadas nem avisa quando não há nada
+
+  Erros são impressos e **não** são propagados: a função segue para o próximo
+  prefixo e retorna `:ok`.
+  """
+  @spec run(keyword()) :: :ok
   def run(opts) do
     Config.get_app_name()
     |> Application.get_env(:elasticsearch_modules)
@@ -28,6 +66,7 @@ defmodule Skeleton.Elasticsearch.Migrate do
     end)
   end
 
+  # Maior versão registrada em `schema_migrations`, ou 0 se não houver nenhuma.
   defp get_last_version(elasticsearch, opts) do
     query = %{
       size: 1,
@@ -49,6 +88,8 @@ defmodule Skeleton.Elasticsearch.Migrate do
     |> Kernel.||(0)
   end
 
+  # Carrega cada arquivo pendente, executa `change` e descarrega o módulo para que
+  # ele possa ser recarregado (por exemplo, para o próximo prefixo).
   defp run_migrations(elasticsearch, last_version, opts) do
     path =
       if opts[:prefix] do

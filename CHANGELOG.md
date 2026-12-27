@@ -1,3 +1,13 @@
+Não publicado
+------
+#### Mudanças
+* Suporte ao Elasticsearch 8 e 9, mantendo a compatibilidade com o 7
+* A sincronização informa quais módulos serão indexados
+* Documentação em português de todos os módulos e mix tasks, com `@spec` nas principais funções
+* README reescrito e corrigido
+* `mix docs` configurado
+* Ferramentas de desenvolvimento atualizadas (Elixir 1.20 / OTP 29 no `mise.toml` e no `Dockerfile`, `mix.lock`)
+
 1.2.9
 ------
 #### Changes

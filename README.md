@@ -1,56 +1,70 @@
-# Sobre o Skeleton Elasticsearch
+# Skeleton Elasticsearch
 
-O Skeleton Elasticsearch ajuda a criar composes para queries feitas usando o Elastix.
+Biblioteca Elixir sobre o [Elastix](https://hexdocs.pm/elastix) para trabalhar com o Elasticsearch (7, 8 e 9):
 
-## Instalação e configuração
+- operações em índices e documentos, com nomes por namespace, prefixo (tenant) e sufixo (ambiente);
+- sincronização em lotes a partir de queries Ecto;
+- buscas compostas a partir de parâmetros;
+- migrations e mix tasks.
+
+## Instalação
 
 ```elixir
 # mix.exs
-
 def deps do
   [
-    {:skeleton_elasticsearch, "~> 1.2.9"}
+    {:skeleton_elasticsearch, "~> 1.2"}
   ]
 end
 ```
 
+> O suporte ao Elasticsearch 8 e 9 ainda não está em uma versão publicada no Hex
+> (a 1.2.9 é anterior a ele). Para usá-lo, aponte para o repositório:
+>
+> ```elixir
+> {:skeleton_elasticsearch, github: "skeleton-elixir/skeleton_elasticsearch"}
+> ```
+
+## Configuração
+
 ```elixir
 # config/config.exs
+import Config
 
-config :elastix,
-  httpoison_options: [timeout: 300_000, recv_timeout: 300_000]
+# Opcional: tempos limite das requisições HTTP.
+config :elastix, httpoison_options: [timeout: 300_000, recv_timeout: 300_000]
 
 config :app, elasticsearch_modules: [App.Elasticsearch]
 
 config :app, App.Elasticsearch,
-  repo: App.Repo,
   url: "http://localhost:9200",
-  namespace: :app
+  repo: App.Repo,
+  namespace: :app,
+  sync_modules: [{App.UserIndex, :sync, []}]
 ```
 
 ```elixir
 # config/dev.exs
-
 config :app, App.Elasticsearch, suffix: :dev
-```
 
-```elixir
 # config/test.exs
-
-config :app, App.Elasticsearch, refresh: true, suffix: :test
+config :app, App.Elasticsearch, suffix: :test, refresh: true
 ```
+
+A lista completa de opções está em `Skeleton.Elasticsearch.Config`.
 
 ```elixir
 # lib/app/elasticsearch.ex
-
 defmodule App.Elasticsearch do
   use Skeleton.Elasticsearch, otp_app: :app
+
+  # Opcional: tenants que recebem as migrations de `prefix_migrations`.
+  def prefixes, do: []
 end
 ```
 
 ```elixir
 # lib/app/search.ex
-
 defmodule App.Search do
   defmacro __using__(opts) do
     quote do
@@ -63,137 +77,175 @@ defmodule App.Search do
 end
 ```
 
-## Criando o serviço de indexação
+## Nomes de índice
+
+O nome curto usado no código é expandido para `namespace-prefix-index-suffix`,
+omitindo o que não estiver definido:
 
 ```elixir
-# lib/app/accounts/user/user_index.ex
+App.Elasticsearch.index_name("users")                    #=> "app-users-dev"
+App.Elasticsearch.index_name("users", prefix: "tenant1") #=> "app-tenant1-users-dev"
+```
 
+## Criando o índice (migrations)
+
+```sh
+mix skeleton.elasticsearch.gen.migration create_users --template create
+```
+
+Edite o arquivo gerado em `priv/elasticsearch/migrations`:
+
+```elixir
+defmodule App.Elasticsearch.Migrations.CreateUsers do
+  import App.Elasticsearch
+
+  def change do
+    create_index("users", %{
+      mappings: %{
+        dynamic: false,
+        properties: %{
+          name: %{type: "text"},
+          email: %{type: "keyword"},
+          inserted_at: %{type: "date"}
+        }
+      }
+    })
+  end
+end
+```
+
+```sh
+mix skeleton.elasticsearch.migrate
+```
+
+`change` deve retornar `{:ok, _}` ou `{:error, _}`. O campo `last_synced_at` é
+acrescentado ao mapping automaticamente. Detalhes em `Skeleton.Elasticsearch.Migrate`.
+
+## Indexação
+
+```elixir
+# lib/app/accounts/user_index.ex
 defmodule App.UserIndex do
   import App.Elasticsearch
   import Ecto.Query
-  alias App.Repo
+
+  alias App.Accounts.User
 
   @index "users"
-  @preload [:groups]
+  @preload []
 
-  # Build user
-
+  # Documento enviado ao Elasticsearch.
   def build(user) do
-    user = Repo.preload(user, @preload)
-
     %{
       name: user.name,
       email: user.email,
-      inserted_at: user.inserted_at,
-      updated_at: user.updated_at
+      inserted_at: user.inserted_at
     }
   end
 
-  # Save user
+  def create(user), do: save_document(@index, user.id, build(user))
 
-  def create(user) do
-    save_document(@index, user.id, build(user))
-  end
+  def update(user), do: update_document(@index, user.id, build(user))
 
-  # Update user
+  def delete(user), do: delete_document(@index, user.id)
 
-  def update(:user, user) do
-    update_document(@index, user.id, build(user))
-  end
-
-  # Delete user
-
-  def delete(:user, user) do
-    delete_document(@index, user.id)
-  end
-
-  # Sync
-
-  def sync(query \\ User) do
-    query =
-      from(u in query,
-        order_by: [u.updated_at, u.id]
-      )
+  # Reindexa os registros em lotes e remove do índice o que ficou para trás.
+  def sync do
+    query = from(u in User, order_by: [u.inserted_at, u.id])
 
     sync(@index, query, @preload, :id, &build/1)
   end
 end
 ```
 
-## Criando o serviço de busca
+```elixir
+App.UserIndex.create(user)
+App.UserIndex.update(user)
+App.UserIndex.delete(user)
+App.UserIndex.sync()
+```
+
+Para sincronizar apenas parte dos registros, **desligue a remoção dos
+desatualizados**; do contrário, o que ficar fora da query é apagado do índice:
 
 ```elixir
-# lib/app/accounts/user/user_search.ex
+App.Elasticsearch.sync("users", query, [], :id, &App.UserIndex.build/1, [],
+  delete_outdated: false
+)
+```
 
+A remoção também ignora `:prefix`, `:namespace` e `:suffix` passados em `opts`:
+ao usá-los, passe `delete_outdated: false`.
+
+## Busca
+
+```elixir
+# lib/app/accounts/user_search.ex
 defmodule App.UserSearch do
   use App.Search, index: "users"
 
-  # Filters
-
+  # Filtros: recebem {"chave", valor} para cada parâmetro.
   def filter_by(query, {"id", id}, _params) do
-    add_query(query, %{
-      query: %{
-        bool: %{
-          must: [
-            %{
-              term: %{_id: id}
-            }
-          ]
-        }
-      }
-    })
+    add_query(query, %{query: %{bool: %{must: [%{term: %{_id: id}}]}}})
   end
 
   def filter_by(query, {"name", name}, _params) do
-    add_query(query, %{
-      query: %{
-        bool: %{
-          must: [
-            %{
-              match: %{name: name}
-            }
-          ]
-        }
-      }
-    })
+    add_query(query, %{query: %{bool: %{must: [%{match: %{name: name}}]}}})
   end
 
-  # Sort By
-
+  # Ordenação: um item de `sort_by` por vez.
   def sort_by(query, "inserted_at_desc", _params) do
-    add_query(query, %{
-      sort: [%{inserted_at: "desc"}]
-    })
+    add_query(query, %{sort: [%{inserted_at: "desc"}]})
   end
 
-  # Aggs
-
-  def aggs_by(query, "id", _params) do
-    add_query(query, %{
-      aggs: %{
-        id_term: %{
-          terms: %{
-            size: 10,
-            field: "_id"
-          }
-        }
-      }
-    })
+  # Agregações: um item de `aggs_by` por vez.
+  def aggs_by(query, "email", _params) do
+    add_query(query, %{aggs: %{emails: %{terms: %{size: 10, field: "email"}}}})
   end
 end
 ```
 
-## Exemplo de chamada do serviço
-
 ```elixir
-App.Accounts.UserIndex.create(user)
-App.Accounts.UserIndex.update(user)
-App.Accounts.UserIndex.delete(user)
-App.Accounts.UserIndex.sync() # Deleting outdated docs
-App.Accounts.UserIndex.sync(delete_outdated: false) # Deleting outdated docs
+App.UserSearch.search(%{name: "Ana", sort_by: ["inserted_at_desc"]}, from: 0, size: 20)
+#=> corpo da resposta do Elasticsearch: %{"hits" => %{"hits" => [...]}, ...}
 
-App.Accounts.UserSearch.search(%{
-  id: user.id,
-  sort_by: ["inserted_at_desc"]
-})
+App.UserSearch.build_query(%{name: "Ana", aggs_by: ["email"]}, size: 0)
+#=> %{
+#     query: %{bool: %{must: [%{match: %{name: "Ana"}}]}},
+#     aggs: %{emails: %{terms: %{size: 10, field: "email"}}},
+#     size: 0
+#   }
 ```
+
+Parâmetros sem cláusula correspondente são ignorados.
+
+## Mix tasks
+
+| Task | O que faz |
+|---|---|
+| `mix skeleton.elasticsearch.gen.migration NOME` | gera uma migration (`--template create\|update\|drop`, `--prefix`) |
+| `mix skeleton.elasticsearch.migrate` | executa as pendentes (`--prefix P`, `--quiet`) |
+| `mix skeleton.elasticsearch.sync [Módulos]` | executa os `sync_modules` |
+| `mix skeleton.elasticsearch.reset` | **apaga** os índices e migra de novo |
+| `mix skeleton.elasticsearch.drop` | **apaga** os índices |
+
+`reset` e `drop` não pedem confirmação. Confira o ambiente antes de executar.
+
+## Desenvolvimento
+
+Os testes precisam de PostgreSQL e Elasticsearch locais (há um
+`docker-compose.yml`):
+
+```sh
+docker compose up -d
+docker compose exec app mix test
+```
+
+`mix test` **apaga e recria** os índices `skeleton_elasticsearch-*-test` do
+Elasticsearch configurado por `ELASTICSEARCH_HOST`: use apenas uma instância local.
+
+Para gerar a documentação: `mix docs`.
+
+## Licença
+
+MIT. Veja [LICENSE](LICENSE).

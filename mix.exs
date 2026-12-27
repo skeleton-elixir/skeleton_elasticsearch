@@ -21,7 +21,8 @@ defmodule SkeletonElasticsearch.MixProject do
       maintainers: @maintainers,
       description: description(),
       start_permanent: Mix.env() == :prod,
-      deps: deps()
+      deps: deps(),
+      docs: docs()
     ]
   end
 
@@ -44,8 +45,27 @@ defmodule SkeletonElasticsearch.MixProject do
     ]
   end
 
+  # Configuração do `mix docs` (ex_doc, somente em dev).
+  defp docs do
+    [
+      main: "readme",
+      extras: ["README.md", "CHANGELOG.md", "LICENSE"],
+      source_ref: "main",
+      groups_for_modules: [
+        "Uso na aplicação": [Skeleton.Elasticsearch, Skeleton.Elasticsearch.Search],
+        Internos: [
+          Skeleton.Elasticsearch.Config,
+          Skeleton.Elasticsearch.Drop,
+          Skeleton.Elasticsearch.Migrate,
+          Skeleton.Elasticsearch.Reset,
+          Skeleton.Elasticsearch.Sync
+        ]
+      ]
+    ]
+  end
+
   defp description() do
-    "O Skeleton Elasticsearch ajuda a criar composes para queries feitas usando o Elastix"
+    "Índices, sincronização com Ecto, buscas componíveis e migrations para Elasticsearch, sobre o Elastix"
   end
 
   defp elixirc_paths(:test), do: ["lib", "test/app"]
@@ -58,7 +78,7 @@ defmodule SkeletonElasticsearch.MixProject do
       files: ~w(lib CHANGELOG.md LICENSE mix.exs README.md),
       links: %{
         "GitHub" => @source_url,
-        "Changelog" => "#{@source_url}/blob/master/CHANGELOG.md"
+        "Changelog" => "#{@source_url}/blob/main/CHANGELOG.md"
       }
     ]
   end
